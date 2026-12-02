@@ -12,7 +12,9 @@ export default {
       },
     ],
   },
-  transformIgnorePatterns: ['node_modules/(?!.*\\.mjs$)'],
+  // Transform ESM-only deps (e.g. @jsverse/utils ships an untranspiled ".js" ESM bundle) in
+  // addition to any ".mjs" file, otherwise Jest throws "Unexpected token 'export'" on import.
+  transformIgnorePatterns: ['node_modules/(?!(@jsverse/|.*\\.mjs$))'],
   snapshotSerializers: [
     'jest-preset-angular/build/serializers/no-ng-attributes',
     'jest-preset-angular/build/serializers/ng-snapshot',

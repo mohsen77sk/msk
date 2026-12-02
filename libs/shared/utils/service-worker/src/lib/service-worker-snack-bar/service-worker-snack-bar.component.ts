@@ -38,6 +38,7 @@ export class MskServiceWorkerSnackBarComponent {
    * Reload
    */
   reload(): void {
-    this._swUpdate.activateUpdate().then(() => document.location.reload());
+    // Activate the waiting version and always reload, even if the activation rejects
+    this._swUpdate.activateUpdate().finally(() => document.location.reload());
   }
 }
