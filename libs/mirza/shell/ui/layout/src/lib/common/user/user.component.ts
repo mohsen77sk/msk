@@ -159,8 +159,10 @@ export class UserComponent implements OnInit {
     }
 
     this._storeService.currentStore = store;
-    // Permissions differ per store: land where the new role may go
-    this._storeAccessService.load().subscribe(() => this._router.navigateByUrl(this._storeAccessService.homeUrl()));
+    // Permissions differ per store: land where the new role may go.
+    // Full page load, not router navigation: when the home URL is the current page the router
+    // ignores the navigation, and cached per-store data would keep showing the previous store.
+    this._storeAccessService.load().subscribe(() => window.location.assign(this._storeAccessService.homeUrl()));
   }
 
   /**
