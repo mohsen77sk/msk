@@ -6,7 +6,7 @@
     </span>
     @if (cart.lines().length) {
       <button type="button" matButton class="text-error" (click)="clear()">
-        <mat-icon>delete_sweep</mat-icon>
+        <mat-icon svgIcon="heroicons_outline:trash"></mat-icon>
         {{ t('clear-cart') }}
       </button>
     }
@@ -40,7 +40,7 @@
               [attr.aria-label]="t('decrease')"
               (click)="cart.select(line.id); cart.changeQuantity(line.id, -1)"
             >
-              <mat-icon>{{ line.quantity === 1 ? 'delete' : 'remove' }}</mat-icon>
+              <mat-icon [svgIcon]="line.quantity === 1 ? 'heroicons_outline:trash' : 'heroicons_outline:minus'"></mat-icon>
             </button>
             <span class="mz-pos-line-qty-value">{{ line.quantity }}</span>
             <button
@@ -49,7 +49,7 @@
               [attr.aria-label]="t('increase')"
               (click)="cart.select(line.id); cart.changeQuantity(line.id, 1)"
             >
-              <mat-icon>add</mat-icon>
+              <mat-icon svgIcon="heroicons_outline:plus"></mat-icon>
             </button>
           </div>
         </div>
@@ -94,13 +94,13 @@
                 data-pos-keep-focus
                 (click)="openOtherNote(line.id)"
               >
-                <mat-icon>edit_note</mat-icon>
+                <mat-icon svgIcon="heroicons_outline:pencil-square"></mat-icon>
                 {{ t('other-note') }}
               </button>
             }
             @if (line.quantity > 1) {
               <button type="button" class="mz-pos-chip mz-pos-chip-split" matRipple (click)="cart.splitOne(line.id)">
-                <mat-icon>call_split</mat-icon>
+                <mat-icon svgIcon="heroicons_outline:arrows-right-left"></mat-icon>
                 {{ t('split-one') }}
               </button>
             }
@@ -109,7 +109,7 @@
       </div>
     } @empty {
       <div class="mz-pos-cart-empty text-on-surface-variant">
-        <mat-icon>shopping_cart</mat-icon>
+        <mat-icon svgIcon="heroicons_outline:shopping-cart"></mat-icon>
         <span>{{ t('cart-empty') }}</span>
       </div>
     }

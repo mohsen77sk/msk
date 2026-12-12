@@ -56,6 +56,7 @@ export type PosPaymentMode = 'single' | 'split';
  * In-progress cart kept in sessionStorage per store
  */
 export interface PosCartState {
+  submission?: { id: string; createdAt: string; fingerprint: string } | null;
   lines: PosCartLine[];
   selectedLineId: number | null;
   customer: PosSelectedCustomer | null;

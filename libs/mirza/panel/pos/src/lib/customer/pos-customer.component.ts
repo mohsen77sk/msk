@@ -30,6 +30,7 @@ import {
 import { normalizeDigits } from '@msk/shared/utils/number';
 import { Customer, CustomersService, DefaultCustomersSortData } from '@msk/mirza/panel/customers';
 import { catchError, debounceTime, distinctUntilChanged, EMPTY, map, of, switchMap } from 'rxjs';
+import { PosOfflineService } from '../pos-offline.service';
 import { PosCartStore } from '../pos-cart.store';
 import { PosSelectedCustomer } from '../pos.types';
 
@@ -68,6 +69,7 @@ export class PosCustomerComponent {
   private _customersService = inject(CustomersService);
   private _translocoService = inject(TranslocoService);
   readonly cart = inject(PosCartStore);
+  readonly offline = inject(PosOfflineService);
 
   readonly search = signal('');
   readonly results = signal<Customer[]>([]);
