@@ -17,8 +17,9 @@ import { MatRippleModule } from '@angular/material/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { MskCurrencyPipe } from '@msk/shared/pipes/currency';
 import { MskConfirmationService } from '@msk/shared/services/confirmation';
-import { QuickNote, QuickNotesService, joinSaleLineNote, quickNoteApplies } from '@msk/mirza/panel/quick-notes';
+import { QuickNote, joinSaleLineNote, quickNoteApplies } from '@msk/mirza/panel/quick-notes';
 import { catchError, of } from 'rxjs';
+import { PosService } from '../pos.service';
 import { PosCartStore } from '../pos-cart.store';
 import { PosCartLine } from '../pos.types';
 
@@ -32,7 +33,7 @@ import { PosCartLine } from '../pos.types';
 export class PosCartComponent {
   private _translocoService = inject(TranslocoService);
   private _confirmationService = inject(MskConfirmationService);
-  private _quickNotesService = inject(QuickNotesService);
+  private _posService = inject(PosService);
   readonly cart = inject(PosCartStore);
 
   // Product id -> category id, from the catalog
@@ -40,7 +41,7 @@ export class PosCartComponent {
 
   // The store's active quick notes, in chip order; without them only "دیگر…" is offered
   private _quickNotes = toSignal(
-    this._quickNotesService.getQuickNotes(true).pipe(catchError(() => of([] as QuickNote[]))),
+    this._posService.getQuickNotes().pipe(catchError(() => of([] as QuickNote[]))),
     { initialValue: [] as QuickNote[] },
   );
 
@@ -136,6 +137,7 @@ export class PosCartComponent {
   clear(): void {
     this._confirmationService
       .open({
+        icon: { show: false },
         title: this._translocoService.translate('pos.clear-cart'),
         message: this._translocoService.translate('pos.clear-cart-message'),
         actions: {

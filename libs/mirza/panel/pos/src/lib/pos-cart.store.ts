@@ -38,6 +38,7 @@ export class PosCartStore {
   readonly submitting = signal(false);
 
   private _lastLineId = 0;
+  private _submission = signal<PosCartState['submission']>(null);
 
   // Derived
   readonly subtotal = computed(() =>
@@ -269,6 +270,18 @@ export class PosCartStore {
   /**
    * POST /sale payload
    */
+  preparePayload(): ICreateSale {
+    const payload = this.toPayload();
+    const fingerprint = JSON.stringify(payload);
+    if (this._submission()?.fingerprint !== fingerprint) {
+      this._submission.set({ id: crypto.randomUUID(), createdAt: new Date().toISOString(), fingerprint });
+    }
+    // Persist before checkout starts, including when a refresh interrupts the request.
+    this._save(this._snapshot());
+    const submission = this._submission()!;
+    return { ...payload, clientRequestId: submission.id, clientCreatedAt: submission.createdAt };
+  }
+
   toPayload(): ICreateSale {
     const saleItems = this.lines().map((line) => ({
       productId: line.productId,
@@ -300,12 +313,14 @@ export class PosCartStore {
    * Empty the cart; the payment type choice stays
    */
   clear(): void {
+    this._submission.set(null);
     this.lines.set([]);
     this.selectedLineId.set(null);
     this.customer.set(null);
     this.discountInput.set(0);
     this.note.set('');
     this.closeSplit();
+    this._save(this._snapshot());
   }
 
   // -----------------------------------------------------------------------------------------------------
@@ -356,6 +371,7 @@ export class PosCartStore {
 
   private _snapshot(): PosCartState {
     return {
+      submission: this._submission(),
       lines: this.lines(),
       selectedLineId: this.selectedLineId(),
       customer: this.customer(),
@@ -383,6 +399,7 @@ export class PosCartStore {
       return;
     }
     if (!state || !Array.isArray(state.lines)) return;
+    this._submission.set(state.submission ?? null);
 
     // Carts saved before lines had ids get fresh ones; old quick-note keys become labels
     const lines = state.lines.map((line) => ({

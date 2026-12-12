@@ -50,6 +50,7 @@
       },
       "configurations": {
         "production": {
+          "optimization": { "fonts": { "inline": false } },
           "budgets": [
             {
               "type": "initial",
@@ -72,6 +73,7 @@
           "serviceWorker": "apps/mirza-write/ngsw-config.json"
         },
         "stage": {
+          "optimization": { "fonts": { "inline": false } },
           "budgets": [
             {
               "type": "initial",

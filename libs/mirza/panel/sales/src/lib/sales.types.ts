@@ -44,7 +44,7 @@ export class SaleInvoice {
   // Only on GET /sale/:id, for a sale imported from Snappfood
   snappfoodOrderId: string | null;
 
-  constructor(input: SaleInvoice) {
+  constructor(input: Omit<SaleInvoice, 'title'>) {
     this.id = input.id;
     this.number = input.number;
     this.saleDate = input.saleDate ? new Date(input.saleDate) : undefined;
@@ -90,6 +90,8 @@ export interface ICreateSaleItem {
  * New sale without a date (the server uses now), e.g. from the POS
  */
 export interface ICreateSale {
+  clientRequestId?: string;
+  clientCreatedAt?: string;
   // Omitted = 'manual'
   source?: Exclude<SaleSource, 'snappfood'>;
   customerId?: number;

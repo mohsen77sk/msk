@@ -82,6 +82,12 @@ export const authInterceptor = (req: HttpRequest<unknown>, next: HttpHandlerFn):
         router.navigate(['/maintenance']);
       }
 
+      if (req.method === 'GET' && error instanceof HttpErrorResponse && error.status === 0) {
+        return throwError(() => new HttpErrorResponse({
+          error: { message: 'آفلاین – این بخش در دسترس نیست' },
+          status: 0, statusText: error.statusText, url: error.url ?? undefined, headers: error.headers,
+        }));
+      }
       return throwError(() => error);
     }),
   );
