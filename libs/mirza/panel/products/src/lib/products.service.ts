@@ -1,3 +1,4 @@
+import { ProductImportDuplicate, ProductImportResult } from './product-import.types';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
@@ -50,6 +51,23 @@ export class ProductsService {
   /**
    * Stream of CRUD changes for in-place list updates
    */
+  downloadImportTemplate(): Observable<Blob> {
+    return this._httpClient.get(`${this._appConfig.apiEndpoint}/product/import/template`, { responseType: 'blob' });
+  }
+
+  importProducts(file: File, dryRun: boolean, onDuplicate: ProductImportDuplicate): Observable<ProductImportResult> {
+    const body = new FormData();
+    body.append('file', file);
+    return this._httpClient.post<ProductImportResult>(`${this._appConfig.apiEndpoint}/product/import`, body, {
+      params: { dryRun, onDuplicate },
+    }).pipe(tap(() => {
+      if (!dryRun) {
+        this._httpCache.invalidatePrefix(this._cacheKey);
+        this._httpCache.invalidatePrefix('/category');
+      }
+    }));
+  }
+
   get changes$(): Observable<MskChangeEvent<Product>> {
     return this._changes.asObservable();
   }

@@ -1,3 +1,6 @@
+import { StoreCanDirective } from '@msk/mirza/shell/core/store';
+import { MatDialog } from '@angular/material/dialog';
+import { ProductImportDialogComponent } from '../import/product-import-dialog.component';
 import { DecimalPipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, ViewEncapsulation, inject, viewChild } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
@@ -29,6 +32,7 @@ import { ProductsService } from '../products.service';
   templateUrl: './list.component.html',
   encapsulation: ViewEncapsulation.None,
   imports: [
+    StoreCanDirective,
     DecimalPipe,
     FormsModule,
     ReactiveFormsModule,
@@ -52,6 +56,15 @@ import { ProductsService } from '../products.service';
   ],
 })
 export class ProductsListComponent implements OnInit {
+  private _dialog = inject(MatDialog);
+
+  openImport(): void {
+    this._dialog.open(ProductImportDialogComponent, { width: '1000px', maxWidth: '95vw', direction: 'rtl' })
+      .afterClosed().pipe(takeUntilDestroyed(this._destroyRef)).subscribe((saved) => {
+        if (saved) { this.dataSource.refresh(); this.categoryLookupDS.refresh(); }
+      });
+  }
+
   private _destroyRef = inject(DestroyRef);
   private _productsService = inject(ProductsService);
   private _viewport = viewChild.required(CdkVirtualScrollViewport);
