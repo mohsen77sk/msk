@@ -26,7 +26,7 @@ export class ReceiptPrintData {
   payments: ReceiptPrintPayment[];
   footerText: string;
 
-  constructor(input: SaleInvoice, store: Store) {
+  constructor(input: SaleInvoice, store: Store | null) {
     this.storeName = store?.name ?? '';
     this.storeLogoUrl = store?.logoUrl;
     this.saleNumber = input?.number;
@@ -40,7 +40,7 @@ export class ReceiptPrintData {
     this.deliveryFee = input.deliveryFee ?? 0;
     this.total = input.total ?? 0;
     this.payments = (input.paymentTypes ?? []).map((item) => new ReceiptPrintPayment(item));
-    this.footerText = 'Thank you';
+    this.footerText = store?.receiptFooter?.trim() ?? '';
   }
 }
 

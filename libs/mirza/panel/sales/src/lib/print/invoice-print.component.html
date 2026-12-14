@@ -169,6 +169,10 @@
     </div>
   }
 
+  @if (showTotals() && data()?.footerText) {
+    <div class="sale-invoice-print__footer" dir="auto">{{ data()?.footerText }}</div>
+  }
+
   <!-- Page number (PDF pagination only) -->
   @if (pageInfo() && pageInfo()!.count > 1) {
     <div class="sale-invoice-print__page-number">

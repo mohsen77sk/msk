@@ -10,6 +10,7 @@ export interface UpdateStoreRequest {
   economicCode?: string;
   nationalId?: string;
   address?: string;
+  receiptFooter?: string;
 }
 
 export interface IStoreResponse {
@@ -22,6 +23,7 @@ export interface IStoreResponse {
   economicCode?: string | null;
   nationalId?: string | null;
   address?: string | null;
+  receiptFooter?: string | null;
 }
 
 export class Store {
@@ -34,6 +36,7 @@ export class Store {
   economicCode?: string;
   nationalId?: string;
   address?: string;
+  receiptFooter?: string;
 
   constructor(input: IStoreResponse) {
     this.id = input.id;
@@ -45,5 +48,6 @@ export class Store {
     this.economicCode = input.economicCode ?? undefined;
     this.nationalId = input.nationalId ?? undefined;
     this.address = input.address ?? undefined;
+    this.receiptFooter = input.receiptFooter ?? undefined;
   }
 }

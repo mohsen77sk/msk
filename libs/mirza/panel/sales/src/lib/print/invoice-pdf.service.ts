@@ -10,6 +10,8 @@ const A4_HEIGHT_PX = 1123;
 // Buffer against sub-pixel rounding in the row-height measurements below,
 // so a page's actual rendered content never risks spilling past A4 height.
 const PAGE_SAFETY_MARGIN_PX = 8;
+// Space for the page number and table margins on continuation pages.
+const PAGE_CONTINUATION_SPACE_PX = 48;
 const CAPTURE_SCALE = 2;
 
 interface PagePlan {
@@ -233,14 +235,10 @@ export class SaleInvoicePdfService {
    * already-rendered (full, unpaginated) DOM: the fixed header+party-boxes
    * height (page 1 only), the repeating table-header height, each row's own
    * height (so a row is never split across pages), and the totals block's
-   * height (reserved on the last page only).
+   * height including the custom footer (reserved on the last page only).
    */
   private _computePagePlans(invoiceEl: HTMLElement, data: InvoicePrintData): PagePlan[] {
     const items = data.items;
-
-    if (items.length === 0) {
-      return [{ items: [], showPartyBoxes: true, showTotals: true }];
-    }
 
     const rootTop = invoiceEl.getBoundingClientRect().top;
     const partyBoxes = invoiceEl.querySelectorAll('.sale-invoice-print__party-box');
@@ -249,17 +247,29 @@ export class SaleInvoicePdfService {
     const itemsTableEl = invoiceEl.querySelector('.sale-invoice-print__items') as HTMLElement;
     const rowEls = Array.from(invoiceEl.querySelectorAll('.sale-invoice-print__items tbody tr')) as HTMLElement[];
     const totalsEl = invoiceEl.querySelector('.sale-invoice-print__totals') as HTMLElement | null;
+    const footerEl = invoiceEl.querySelector('.sale-invoice-print__footer') as HTMLElement | null;
+    const endingEl = footerEl ?? totalsEl;
 
     const headAndPartyBoxesHeight = lastPartyBox ? lastPartyBox.getBoundingClientRect().bottom - rootTop : 0;
     const tableHeaderHeight = theadEl.getBoundingClientRect().height;
-    const totalsHeight = totalsEl
-      ? totalsEl.getBoundingClientRect().bottom - itemsTableEl.getBoundingClientRect().bottom
+    const totalsHeight = endingEl
+      ? endingEl.getBoundingClientRect().bottom - itemsTableEl.getBoundingClientRect().bottom
       : 0;
     const rowHeights = rowEls.map((row) => row.getBoundingClientRect().height);
 
     const computedStyle = getComputedStyle(invoiceEl);
     const containerPaddingPx = parseFloat(computedStyle.paddingTop) + parseFloat(computedStyle.paddingBottom);
-    const pageContentBudget = A4_HEIGHT_PX - containerPaddingPx - PAGE_SAFETY_MARGIN_PX;
+    const pageContentBudget = A4_HEIGHT_PX - containerPaddingPx - PAGE_SAFETY_MARGIN_PX - PAGE_CONTINUATION_SPACE_PX;
+
+    if (items.length === 0) {
+      if (headAndPartyBoxesHeight + tableHeaderHeight + totalsHeight > pageContentBudget) {
+        return [
+          { items: [], showPartyBoxes: true, showTotals: false },
+          { items: [], showPartyBoxes: false, showTotals: true },
+        ];
+      }
+      return [{ items: [], showPartyBoxes: true, showTotals: true }];
+    }
 
     const pages: PagePlan[] = [];
     let startIndex = 0;
@@ -294,11 +304,17 @@ export class SaleInvoicePdfService {
 
       const isLastPage = endIndex >= items.length;
 
+      const totalsNeedOwnPage = isLastPage && usedHeight + totalsHeight > availableForRows;
+
       pages.push({
         items: items.slice(startIndex, endIndex),
         showPartyBoxes: isFirstPage,
-        showTotals: isLastPage,
+        showTotals: isLastPage && !totalsNeedOwnPage,
       });
+
+      if (totalsNeedOwnPage) {
+        pages.push({ items: [], showPartyBoxes: false, showTotals: true });
+      }
 
       startIndex = endIndex;
     }

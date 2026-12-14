@@ -25,6 +25,8 @@ import { PhoneDialogComponent } from './common/phone-dialog/phone-dialog.compone
 import { PostalCodeDialogComponent } from './common/postal-code-dialog/postal-code-dialog.component';
 import { AddressDialogComponent } from './common/address-dialog/address-dialog.component';
 
+import { ReceiptFooterDialogComponent } from './common/receipt-footer-dialog/receipt-footer-dialog.component';
+
 @Component({
   selector: 'mz-settings',
   templateUrl: './settings.component.html',
@@ -118,6 +120,10 @@ export class SettingsComponent implements OnInit {
 
   openEconomicCodeDialog(): void {
     this._dialog.open(EconomicCodeDialogComponent).afterClosed().subscribe();
+  }
+
+  openReceiptFooterDialog(): void {
+    this._dialog.open(ReceiptFooterDialogComponent).afterClosed().subscribe();
   }
 
   openPhoneDialog(): void {

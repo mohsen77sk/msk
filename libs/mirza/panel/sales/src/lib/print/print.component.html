@@ -99,4 +99,7 @@
       <span class="sale-receipt-print__value" dir="auto">{{ data()?.total | mskCurrency: 'IRT' }}</span>
     </div>
   </div>
+  @if (data()?.footerText) {
+    <div class="sale-receipt-print__footer" dir="auto">{{ data()?.footerText }}</div>
+  }
 </div>

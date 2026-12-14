@@ -11,6 +11,7 @@ export class InvoicePrintData {
   storeAddress?: string;
   storePostalCode?: string;
   storePhone?: string;
+  footerText: string;
 
   saleId: number;
   saleNumber: string;
@@ -38,6 +39,7 @@ export class InvoicePrintData {
     this.storeAddress = store?.address;
     this.storePostalCode = store?.postalCode;
     this.storePhone = store?.phone;
+    this.footerText = store?.receiptFooter?.trim() ?? '';
 
     this.saleId = input.id;
     this.saleNumber = input.number;

@@ -208,3 +208,12 @@ $invoice-blue-zebra: #eff6ff;
   font-size: 10px;
   color: #6b7280;
 }
+
+.sale-invoice-print__footer {
+  margin-top: 4mm;
+  white-space: pre-line;
+  unicode-bidi: plaintext;
+  text-align: right;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}

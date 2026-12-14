@@ -22,5 +22,7 @@
   "menu-share-no-slug": "Set the menu address first",
   "menu-products": "Menu products",
   "menu-products-hint": "Choose and order the products on the menu",
-  "menu-load-error": "Could not load the menu settings"
+  "menu-load-error": "Could not load the menu settings",
+  "receipt-footer": "Receipt footer text",
+  "receipt-footer-hint": "Printed at the bottom of receipts and invoices. Leave blank to remove."
 }
