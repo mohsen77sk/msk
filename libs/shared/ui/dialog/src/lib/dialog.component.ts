@@ -1,6 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
-  AfterViewInit,
   Component,
   DestroyRef,
   effect,
@@ -21,7 +20,6 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialogModule, MatDialogContent, MatDialogRef } from '@angular/material/dialog';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { MskMediaWatcherService } from '@msk/shared/services/media-watcher';
-import { filter, map } from 'rxjs';
 
 @Component({
   selector: 'msk-dialog',
@@ -38,12 +36,12 @@ import { filter, map } from 'rxjs';
     TranslocoDirective,
   ],
 })
-export class MskDialogComponent implements OnInit, AfterViewInit {
+export class MskDialogComponent implements OnInit {
   private _parent = inject(MatDialogRef);
   private _destroyRef = inject(DestroyRef);
   private _mskMediaWatcherService = inject(MskMediaWatcherService);
 
-  dialogContent = viewChild.required(MatDialogContent, { read: CdkScrollable });
+  dialogContent = viewChild(MatDialogContent, { read: CdkScrollable });
 
   title = input.required<string>();
   isLoading = input<boolean>(false);
@@ -60,6 +58,15 @@ export class MskDialogComponent implements OnInit, AfterViewInit {
    * Constructor
    */
   constructor() {
+    effect((onCleanup) => {
+      const content = this.dialogContent();
+      this.isScrolled.set(false);
+      const subscription = content?.elementScrolled().subscribe(({ target }) => {
+        this.isScrolled.set((target as HTMLElement).scrollTop > 10);
+      });
+      onCleanup(() => subscription?.unsubscribe());
+    });
+
     effect(() => {
       if (this.isFullScreen()) {
         this.dragPosition = { x: 0, y: 0 };
@@ -86,23 +93,6 @@ export class MskDialogComponent implements OnInit, AfterViewInit {
       .subscribe(({ matchingAliases }) => {
         // Check if the screen is small
         this.isFullScreen.set(!matchingAliases.includes('md'));
-      });
-  }
-
-  /**
-   * After view init
-   */
-  ngAfterViewInit(): void {
-    this.dialogContent()
-      .elementScrolled()
-      .pipe(
-        takeUntilDestroyed(this._destroyRef),
-        map((data) => (data.target as HTMLElement).scrollTop || 0),
-        filter((scrollTop) => this.isScrolled() != scrollTop > 10),
-      )
-      .subscribe((scrollTop) => {
-        // Set the scrolled state
-        this.isScrolled.set(scrollTop > 10);
       });
   }
 }

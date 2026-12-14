@@ -7,6 +7,7 @@ import { provideMskAppConfig } from '@msk/shared/utils/app-config';
 
 import { environment } from '../environments/environment';
 import { provideSentry } from './sentry';
+import { provideChunkLoadRecovery } from './chunk-load-recovery';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -15,6 +16,7 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withXhr()),
     provideMskAppConfig(environment),
     provideSentry(),
+    provideChunkLoadRecovery(),
     provideShell({
       lang: LANG_BY_ID['fa'].id,
       direction: LANG_BY_ID['fa'].direction,
