@@ -2,6 +2,7 @@ import { ErrorHandler, EnvironmentProviders, Provider, inject, provideAppInitial
 import * as Sentry from '@sentry/angular';
 
 import { environment } from '../environments/environment';
+import { ChunkLoadRecovery } from './chunk-load-recovery';
 
 const isSentryEnabled = (): boolean => environment.production === true && !!environment.sentryDsn;
 
@@ -23,17 +24,25 @@ export const initSentry = (): void => {
 };
 
 export const provideSentry = (): Array<Provider | EnvironmentProviders> => {
-  if (!isSentryEnabled()) {
-    return [];
-  }
-
   return [
     {
       provide: ErrorHandler,
-      useValue: Sentry.createErrorHandler(),
+      useFactory: () => {
+        const recovery = inject(ChunkLoadRecovery);
+        const delegate = isSentryEnabled() ? Sentry.createErrorHandler() : new ErrorHandler();
+        return {
+          handleError(error: unknown): void {
+            if (!recovery.recover(error)) {
+              delegate.handleError(error);
+            }
+          },
+        };
+      },
     },
     provideAppInitializer(() => {
-      inject(Sentry.TraceService);
+      if (isSentryEnabled()) {
+        inject(Sentry.TraceService);
+      }
     }),
   ];
 };
