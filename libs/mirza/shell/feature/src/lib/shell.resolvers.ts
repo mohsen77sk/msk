@@ -1,13 +1,14 @@
-import { inject } from '@angular/core';
+import { EnvironmentInjector, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { forkJoin, EMPTY } from 'rxjs';
-import { map, switchMap } from 'rxjs/operators';
+import { map, switchMap, tap } from 'rxjs/operators';
 import { UserService } from '@msk/mirza/shell/core/user';
 import { StoreAccessService, StoreService } from '@msk/mirza/shell/core/store';
 import { NavigationService } from '@msk/mirza/shell/core/navigation';
 
 export const initialDataResolver = () => {
   const router = inject(Router);
+  const injector = inject(EnvironmentInjector);
   const userService = inject(UserService);
   const storeService = inject(StoreService);
   const navigationService = inject(NavigationService);
@@ -22,7 +23,12 @@ export const initialDataResolver = () => {
         return EMPTY;
       }
       // The caller's permissions in the current store (getAll set it)
-      return storeAccessService.load().pipe(map(() => [user, stores, navigation]));
+      return storeAccessService.load().pipe(
+        tap(() => {
+          void import('@msk/mirza/panel/pos').then(({ PosOfflineService }) => injector.get(PosOfflineService).runSync());
+        }),
+        map(() => [user, stores, navigation]),
+      );
     }),
   );
 };

@@ -52,6 +52,15 @@
               <span>{{ currentStore()?.economicCode || '-' }}</span>
             </div>
           </button>
+          <button class="msk-list-item item-hover" matRipple (click)="openReceiptFooterDialog()">
+            <div class="msk-list-item-icon">
+              <mat-icon class="mat-icon-rtl-mirror">receipt_long</mat-icon>
+            </div>
+            <div class="msk-list-item-content min-w-0">
+              <span>{{ t('receipt-footer') }}</span>
+              <span class="truncate" dir="auto">{{ currentStore()?.receiptFooter || '-' }}</span>
+            </div>
+          </button>
           <button class="msk-list-item item-hover" matRipple (click)="openPhoneDialog()">
             <div class="msk-list-item-icon">
               <mat-icon class="mat-icon-rtl-mirror">call</mat-icon>

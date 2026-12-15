@@ -1,4 +1,4 @@
-import { SaleInvoice, SaleInvoiceItem } from '../sales.types';
+import { SaleInvoice, SaleInvoiceItem, SaleItemAddon, saleItemPlainNote } from '../sales.types';
 import { Store } from '@msk/mirza/shell/core/store';
 import { PaymentTypeDetail } from '@msk/mirza/panel/payment-types';
 
@@ -26,7 +26,7 @@ export class ReceiptPrintData {
   payments: ReceiptPrintPayment[];
   footerText: string;
 
-  constructor(input: SaleInvoice, store: Store) {
+  constructor(input: SaleInvoice, store: Store | null) {
     this.storeName = store?.name ?? '';
     this.storeLogoUrl = store?.logoUrl;
     this.saleNumber = input?.number;
@@ -40,13 +40,14 @@ export class ReceiptPrintData {
     this.deliveryFee = input.deliveryFee ?? 0;
     this.total = input.total ?? 0;
     this.payments = (input.paymentTypes ?? []).map((item) => new ReceiptPrintPayment(item));
-    this.footerText = 'Thank you';
+    this.footerText = store?.receiptFooter?.trim() ?? '';
   }
 }
 
 export class ReceiptPrintItem {
   productName: string;
   note?: string;
+  addons?: SaleItemAddon[];
   price: number;
   quantity: number;
   unit?: string;
@@ -54,7 +55,8 @@ export class ReceiptPrintItem {
 
   constructor(input: SaleInvoiceItem) {
     this.productName = input.product?.name ?? '-';
-    this.note = input.note ?? undefined;
+    this.note = saleItemPlainNote(input) || undefined;
+    this.addons = input.addons ?? [];
     this.quantity = input.quantity;
     this.unit = input.product?.unit;
     this.total = input.total;

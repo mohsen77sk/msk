@@ -11,6 +11,8 @@ import {
   ResetPasswordRequest,
   TokenPair,
 } from './auth.types';
+import { isOfflineError } from '@msk/mirza/shell/core/store';
+import { timeout } from 'rxjs';
 import { AuthUtils } from './auth.utils';
 
 @Injectable({ providedIn: 'root' })
@@ -19,6 +21,11 @@ export class AuthService {
   private _appConfig = inject(MSK_APP_CONFIG);
   private _httpClient = inject(HttpClient);
   private _refreshing$: Observable<boolean> | null = null;
+
+  get offlineScope(): string | null {
+    const id = AuthUtils.userId(this.accessToken || this.refreshToken);
+    return id === null ? null : `${this._appConfig.apiEndpoint}:${id}`;
+  }
 
   // -----------------------------------------------------------------------------------------------------
   // @ Accessors
@@ -178,13 +185,14 @@ export class AuthService {
     this._refreshing$ = this._httpClient
       .post<TokenPair>(`${this._appConfig.apiEndpoint}/auth/refresh`, { refreshToken: candidates[0] })
       .pipe(
+        timeout(10000),
         map((pair) => {
           this.accessToken = pair.accessToken;
           this.refreshToken = pair.refreshToken;
           this._authenticated = true;
           return true;
         }),
-        catchError(() => of(false)),
+        catchError((error) => isOfflineError(error) ? throwError(() => error) : of(false)),
         finalize(() => (this._refreshing$ = null)),
         shareReplay(1),
       );
@@ -195,9 +203,12 @@ export class AuthService {
    * Check the authentication status
    */
   check(): Observable<boolean> {
+    if (!navigator.onLine && this.offlineScope) return of(true);
     // A token that is expired, close to expiry or from before token types: renew it silently
     if (this.needsRefresh()) {
-      return this.refreshTokens();
+      return this.refreshTokens().pipe(
+        catchError((error) => isOfflineError(error) ? of(!!this.offlineScope) : throwError(() => error)),
+      );
     }
 
     // Check if the user is logged in

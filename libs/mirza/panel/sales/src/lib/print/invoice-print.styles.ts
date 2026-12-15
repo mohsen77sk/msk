@@ -226,6 +226,15 @@ export function getSaleInvoicePrintStyles(): string {
       color: #6b7280;
     }
 
+    .sale-invoice-print__footer {
+      margin-top: 4mm;
+      white-space: pre-line;
+      unicode-bidi: plaintext;
+      text-align: right;
+      overflow-wrap: anywhere;
+      max-width: 100%;
+    }
+
     @media print {
       html,
       body {

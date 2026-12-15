@@ -34,7 +34,12 @@
           </div>
           <!-- Content -->
           <div class="content-grid-item-content" [class.opacity-60]="!quickNote.isActive">
-            <div class="truncate">{{ quickNote.label }}</div>
+            <div class="truncate">
+              {{ quickNote.label }}
+              @if (quickNote.price > 0) {
+                <span class="text-primary">+{{ quickNote.price | mskCurrency }}</span>
+              }
+            </div>
             <div>
               @if (scopeNames(quickNote).length) {
                 <span class="truncate">{{ scopeNames(quickNote).join('، ') }}</span>

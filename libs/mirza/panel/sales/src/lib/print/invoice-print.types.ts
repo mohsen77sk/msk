@@ -1,4 +1,4 @@
-import { SaleInvoice, SaleInvoiceItem } from '../sales.types';
+import { SaleInvoice, SaleInvoiceItem, SaleItemAddon, saleItemPlainNote } from '../sales.types';
 import { Store } from '@msk/mirza/shell/core/store';
 
 const TOTAL_MISMATCH_EPSILON = 0.01;
@@ -11,6 +11,7 @@ export class InvoicePrintData {
   storeAddress?: string;
   storePostalCode?: string;
   storePhone?: string;
+  footerText: string;
 
   saleId: number;
   saleNumber: string;
@@ -38,6 +39,7 @@ export class InvoicePrintData {
     this.storeAddress = store?.address;
     this.storePostalCode = store?.postalCode;
     this.storePhone = store?.phone;
+    this.footerText = store?.receiptFooter?.trim() ?? '';
 
     this.saleId = input.id;
     this.saleNumber = input.number;
@@ -85,13 +87,15 @@ export class InvoicePrintData {
 export class InvoiceLineItem {
   productName: string;
   note?: string;
+  addons?: SaleItemAddon[];
   quantity: number;
   unitPrice: number;
   lineTotal: number;
 
   constructor(input: SaleInvoiceItem) {
     this.productName = input.product?.name ?? '-';
-    this.note = input.note ?? undefined;
+    this.note = saleItemPlainNote(input) || undefined;
+    this.addons = input.addons ?? [];
     this.quantity = input.quantity;
     this.lineTotal = input.total;
     // The price the line was sold at, not the product's current price

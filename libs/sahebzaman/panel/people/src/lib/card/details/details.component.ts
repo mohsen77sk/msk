@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, OnInit, ViewEncapsulation, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, OnInit, ViewEncapsulation, inject, signal, viewChild } from '@angular/core';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatIconModule } from '@angular/material/icon';
@@ -29,7 +29,7 @@ import {
 } from '@msk/shared/utils/error-handler';
 import { Person } from '../../people.types';
 import { PeopleService } from '../../people.service';
-import { catchError, distinctUntilChanged, EMPTY, filter, map, switchMap, tap } from 'rxjs';
+import { catchError, distinctUntilChanged, EMPTY, map, of, startWith, switchMap, tap } from 'rxjs';
 
 @Component({
   selector: 'sz-people-details',
@@ -68,17 +68,16 @@ export class PeopleCardDetailsComponent implements OnInit {
 
   private _dialogContent = viewChild(MskDialogComponent);
   readonly isShowNameHeader = toSignal(
-    toObservable(this._dialogContent).pipe(
-      filter((dialogContent): dialogContent is MskDialogComponent => dialogContent !== undefined),
-      switchMap((dialogContent) =>
-        dialogContent
-          .dialogContent()
-          .elementScrolled()
-          .pipe(
-            map(({ target }) => (target as HTMLElement).scrollTop > 180),
-            distinctUntilChanged(),
-          ),
+    toObservable(computed(() => this._dialogContent()?.dialogContent())).pipe(
+      switchMap((content) =>
+        content
+          ? content.elementScrolled().pipe(
+              map(({ target }) => (target as HTMLElement).scrollTop > 180),
+              startWith(false),
+            )
+          : of(false),
       ),
+      distinctUntilChanged(),
     ),
     { initialValue: false },
   );

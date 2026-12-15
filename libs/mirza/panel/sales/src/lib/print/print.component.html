@@ -59,6 +59,13 @@
         <tr>
           <td class="sale-receipt-print__product">
             {{ item.productName }}
+            @for (addon of item.addons; track addon.quickNoteId) {
+              <div class="sale-receipt-print__note">
+                {{ addon.label }} × {{ addon.quantity }} · +{{
+                  addon.price * addon.quantity * item.quantity | mskCurrency: 'IRT'
+                }}
+              </div>
+            }
             @if (item.note) {
               <div class="sale-receipt-print__note">{{ item.note }}</div>
             }
@@ -99,4 +106,7 @@
       <span class="sale-receipt-print__value" dir="auto">{{ data()?.total | mskCurrency: 'IRT' }}</span>
     </div>
   </div>
+  @if (data()?.footerText) {
+    <div class="sale-receipt-print__footer" dir="auto">{{ data()?.footerText }}</div>
+  }
 </div>

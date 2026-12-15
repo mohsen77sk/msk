@@ -1,3 +1,4 @@
+import type { SaleItemAddon } from '@msk/mirza/panel/sales';
 import { ProductUnit } from '@msk/mirza/panel/products';
 import { normalizeDigits } from '@msk/shared/utils/number';
 
@@ -42,6 +43,7 @@ export interface PosCartLine {
   quantity: number;
   // Note parts: quick-note labels and free text, joined into the sale line note
   notes: string[];
+  addons?: SaleItemAddon[];
 }
 
 export interface PosSelectedCustomer {
@@ -56,6 +58,7 @@ export type PosPaymentMode = 'single' | 'split';
  * In-progress cart kept in sessionStorage per store
  */
 export interface PosCartState {
+  submission?: { id: string; createdAt: string; fingerprint: string } | null;
   lines: PosCartLine[];
   selectedLineId: number | null;
   customer: PosSelectedCustomer | null;

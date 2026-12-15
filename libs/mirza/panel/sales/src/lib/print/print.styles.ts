@@ -151,6 +151,15 @@ export const SALE_RECEIPT_PRINT_STYLES = `
     font-weight: 700;
   }
 
+  .sale-receipt-print__footer {
+    margin-top: 4mm;
+    white-space: pre-line;
+    unicode-bidi: plaintext;
+    text-align: right;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
+
   @media print {
     html,
     body {

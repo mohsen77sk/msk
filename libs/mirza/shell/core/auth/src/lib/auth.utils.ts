@@ -6,6 +6,15 @@
 // -----------------------------------------------------------------------------------------------------
 
 export class AuthUtils {
+  static userId(token: string): number | null {
+    try {
+      const payload = this._decodeToken(token) as { id?: number } | null;
+      return typeof payload?.id === 'number' ? payload.id : null;
+    } catch {
+      return null;
+    }
+  }
+
   // -----------------------------------------------------------------------------------------------------
   // @ Public methods
   // -----------------------------------------------------------------------------------------------------

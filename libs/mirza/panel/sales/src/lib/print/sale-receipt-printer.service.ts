@@ -24,7 +24,7 @@ export class SaleReceiptPrinter {
    */
   print(sale: SaleInvoice, store: Store | null, title: string): boolean {
     const receipt = createComponent(SaleReceiptPrintComponent, { environmentInjector: this._environmentInjector });
-    receipt.setInput('data', new ReceiptPrintData(sale, store as Store));
+    receipt.setInput('data', new ReceiptPrintData(sale, store));
     receipt.changeDetectorRef.detectChanges();
     const html = receipt.instance.html;
     receipt.destroy();

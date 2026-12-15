@@ -40,6 +40,12 @@
         <span>{{ t('label') }}</span>
       </div>
     </div>
+    <div class="msk-list-item">
+      <div class="msk-list-item-content">
+        <span>{{ data.item()?.price | mskCurrency }}</span>
+        <span>{{ t('price') }}</span>
+      </div>
+    </div>
     <!-- Active -->
     <div class="msk-list-item">
       <div class="msk-list-item-icon">
@@ -90,6 +96,14 @@
       <mat-label>{{ t('label') }}</mat-label>
       <input matInput formControlName="label" [maxlength]="labelMaxLength" autocomplete="off" />
       <mat-error>{{ formErrors['label'] }}</mat-error>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>{{ t('price') }}</mat-label>
+      <input matInput formControlName="price" mskMask="currency" autocomplete="off" inputmode="numeric" />
+      <span matTextSuffix mskCurrencySymbol></span>
+      <mat-hint>{{ t('priceHint') }}</mat-hint>
+      <mat-error>{{ formErrors['price'] }}</mat-error>
     </mat-form-field>
 
     <!-- Categories: empty = all products -->

@@ -54,19 +54,7 @@ import {
   MskSetServerErrorsFormFields,
   FormError,
 } from '@msk/shared/utils/error-handler';
-import {
-  catchError,
-  combineLatest,
-  distinctUntilChanged,
-  EMPTY,
-  filter,
-  forkJoin,
-  map,
-  of,
-  startWith,
-  switchMap,
-  tap,
-} from 'rxjs';
+import { catchError, combineLatest, EMPTY, filter, forkJoin, map, of, startWith, switchMap, tap } from 'rxjs';
 import { SalesService } from '../../sales.service';
 import {
   ICreateSaleInvoice,
@@ -76,6 +64,8 @@ import {
   SaleInvoice,
   SaleInvoiceItem,
   SaleSource,
+  SaleItemAddon,
+  saleItemPlainNote,
 } from '../../sales.types';
 import { SaleReceiptPrintService } from '../../print/print.service';
 import { ReceiptPrintData } from '../../print/print.types';
@@ -152,6 +142,7 @@ export class SalesCardDetailsComponent implements OnInit {
 
   isNew = computed(() => this.data.action() === 'new');
   readonly noteMaxLength = SALE_LINE_NOTE_MAX_LENGTH;
+  readonly plainNote = saleItemPlainNote;
   readonly sourceIcons: Record<SaleSource, string> = {
     manual: 'edit_note',
     pos: 'point_of_sale',
@@ -162,6 +153,7 @@ export class SalesCardDetailsComponent implements OnInit {
   formErrors: FormError = {};
   paymentTypeDSList: MskDataSource<PaymentType>[] = [];
   productDSList: MskDataSource<Product>[] = [];
+  private _lineProductIds = new WeakMap<FormGroup<ISaleItemForm>, number>();
   customerDS!: MskDataSource<Customer>;
 
   alert = signal({
@@ -247,7 +239,23 @@ export class SalesCardDetailsComponent implements OnInit {
     if (this.data.item()) {
       this.data.item()?.paymentTypes.forEach((v, i) => i !== 0 && this.addPaymentType());
       this.data.item()?.saleItems.forEach((v, i) => i !== 0 && this.addSaleItem());
-      this.form.patchValue(this.data.item() || {});
+      const saved = this.data.item()!;
+      this.form.patchValue(
+        {
+          ...saved,
+          saleItems: saved.saleItems.map((item) => ({
+            ...item,
+            addons: item.addons ?? [],
+          })),
+        },
+        { emitEvent: false },
+      );
+      this.saleItems.controls.forEach((line, index) => {
+        const { controls } = line;
+        const item = this.data.item()!.saleItems[index];
+        if (item.product) this._lineProductIds.set(line, item.product.id);
+        controls.note.setValue(saleItemPlainNote(item) || null, { emitEvent: false });
+      });
       // Lines saved before unitPrice was stored keep the price they were sold at, as the server derives it
       this.saleItems.controls.forEach(({ controls }) => {
         if (controls.unitPrice.value === null && controls.quantity.value) {
@@ -320,35 +328,51 @@ export class SalesCardDetailsComponent implements OnInit {
    * Quick notes offered for a line: active, and for all products or the line product's category
    * @param line sale line form
    */
-  lineQuickNotes(line: FormGroup<ISaleItemForm>): string[] {
+  lineQuickNotes(line: FormGroup<ISaleItemForm>): QuickNote[] {
     const product = line.controls.product.value;
     if (!product || typeof product !== 'object') return [];
 
-    return this._quickNotes()
-      .filter((note) => quickNoteApplies(note, product.category?.id))
-      .map((note) => note.label);
+    return this._quickNotes().filter((note) => quickNoteApplies(note, product.category?.id));
   }
 
   /**
    * Whether the line's note has this quick note as one of its parts
    * @param line sale line form
-   * @param label
+   * @param note
    */
-  hasQuickNote(line: FormGroup<ISaleItemForm>, label: string): boolean {
-    return splitSaleLineNote(line.controls.note.value).includes(label);
+  hasQuickNote(line: FormGroup<ISaleItemForm>, note: QuickNote): boolean {
+    return note.price > 0 || line.controls.addons.value.some((addon) => addon.quickNoteId === note.id)
+      ? line.controls.addons.value.some((addon) => addon.quickNoteId === note.id)
+      : splitSaleLineNote(line.controls.note.value).includes(note.label);
   }
 
   /**
    * Add or remove a quick note in the line's note; other text in the note is kept
    * @param line sale line form
-   * @param label
+   * @param note
    */
-  toggleQuickNote(line: FormGroup<ISaleItemForm>, label: string): void {
+  toggleQuickNote(line: FormGroup<ISaleItemForm>, note: QuickNote): void {
+    const addons = line.controls.addons.value;
+    if (note.price > 0 || addons.some((addon) => addon.quickNoteId === note.id)) {
+      line.controls.addons.setValue(
+        addons.some((addon) => addon.quickNoteId === note.id)
+          ? addons.filter((addon) => addon.quickNoteId !== note.id)
+          : [...addons, { quickNoteId: note.id, label: note.label, price: note.price, quantity: 1 }],
+      );
+      line.controls.addons.markAsDirty();
+      return;
+    }
+    const label = note.label;
     const parts = splitSaleLineNote(line.controls.note.value);
     const next = parts.includes(label) ? parts.filter((part) => part !== label) : [...parts, label];
     line.controls.note.setValue(joinSaleLineNote(next) || null);
     // Over 255 shows the max length error
     line.controls.note.markAsDirty();
+  }
+
+  removeAddon(line: FormGroup<ISaleItemForm>, quickNoteId: number): void {
+    line.controls.addons.setValue(line.controls.addons.value.filter((addon) => addon.quickNoteId !== quickNoteId));
+    line.controls.addons.markAsDirty();
   }
 
   /**
@@ -413,6 +437,7 @@ export class SalesCardDetailsComponent implements OnInit {
       quantity: this._formBuilder.control(1, [Validators.required, Validators.min(0.001)]),
       total: this._formBuilder.control(0, [Validators.required, Validators.min(0)]),
       unitPrice: this._formBuilder.control<number | null>(null),
+      addons: this._formBuilder.nonNullable.control<SaleItemAddon[]>([]),
       note: this._formBuilder.control<string | null>(null, Validators.maxLength(SALE_LINE_NOTE_MAX_LENGTH)),
     });
     this.saleItems.push(group);
@@ -421,26 +446,32 @@ export class SalesCardDetailsComponent implements OnInit {
     combineLatest([
       group.controls.product.valueChanges.pipe(startWith(group.controls.product.value)),
       group.controls.quantity.valueChanges.pipe(startWith(group.controls.quantity.value)),
+      group.controls.addons.valueChanges.pipe(startWith(group.controls.addons.value)),
     ])
       .pipe(
         takeUntilDestroyed(this._destroyRef),
-        map(([product, quantity]) => {
+        map(() => {
+          const product = group.controls.product.value;
+          const quantity = group.controls.quantity.value;
           const unitPrice = group.controls.unitPrice.value ?? product?.sellPrice ?? 0;
-          group.controls.total.setValue(Math.round(unitPrice * (quantity ?? 0)));
+          const addonPrice = group.controls.addons.value.reduce((sum, addon) => sum + addon.price * addon.quantity, 0);
+          group.controls.total.setValue(Math.round((unitPrice + addonPrice) * (quantity ?? 0)));
         }),
       )
       .subscribe();
 
     // Picking a different product resets the line. Typing in the field or picking the same product
-    // again keeps it. Patching a saved line sets product, quantity and total first, then unitPrice and note
+    // again keeps it. Saved lines are patched without emitting and register their product ID.
     group.controls.product.valueChanges
       .pipe(
         takeUntilDestroyed(this._destroyRef),
         filter((product): product is Product => !!product && typeof product === 'object'),
-        distinctUntilChanged((previous, current) => previous.id === current.id),
-        tap(() => {
+        filter((product) => this._lineProductIds.get(group) !== product.id),
+        tap((product) => {
+          this._lineProductIds.set(group, product.id);
           group.controls.unitPrice.setValue(null);
           group.controls.note.setValue(null);
+          group.controls.addons.setValue([]);
           group.controls.quantity.setValue(1);
         }),
       )
@@ -680,7 +711,8 @@ export class SalesCardDetailsComponent implements OnInit {
         productId: x.controls.product.value?.id ?? 0,
         quantity: x.controls.quantity.value ?? 0,
         total: x.controls.total.value ?? 0,
-        unitPrice: x.controls.unitPrice.value ?? undefined,
+        unitPrice: this.lineUnitPrice(x),
+        addons: x.controls.addons.value.map(({ quickNoteId, quantity }) => ({ quickNoteId, quantity })),
         note: x.controls.note.value?.trim() || undefined,
       })),
       discount: this.form.controls.discount.value ?? 0,

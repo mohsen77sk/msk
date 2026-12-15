@@ -2,22 +2,24 @@
   @if (cart.customer(); as customer) {
     <!-- Selected customer -->
     <div class="mz-pos-customer-chip bg-secondary-container text-on-secondary-container">
-      <mat-icon>person</mat-icon>
+      <mat-icon svgIcon="heroicons_outline:user"></mat-icon>
       <span class="truncate font-medium">{{ customer.name }}</span>
       @if (customer.contactNumber) {
         <span class="truncate opacity-80" dir="ltr">{{ customer.contactNumber }}</span>
       }
       <button type="button" matIconButton class="ms-auto" [attr.aria-label]="t('remove')" (click)="remove()">
-        <mat-icon>close</mat-icon>
+        <mat-icon svgIcon="heroicons_outline:x-mark"></mat-icon>
       </button>
     </div>
+  } @else if (!offline.online()) {
+    <p>آفلاین – جستجو و ثبت مشتری در دسترس نیست؛ فروش بدون مشتری ممکن است</p>
   } @else if (showForm()) {
     <!-- New customer -->
     <form class="mz-pos-customer-form" [formGroup]="form" (ngSubmit)="save()">
       <div class="mz-pos-customer-form-title">
         <span class="font-medium">{{ t('new') }}</span>
         <button type="button" matIconButton [attr.aria-label]="t('cancel')" (click)="closeForm()">
-          <mat-icon>close</mat-icon>
+          <mat-icon svgIcon="heroicons_outline:x-mark"></mat-icon>
         </button>
       </div>
       <mat-form-field subscriptSizing="dynamic">
@@ -46,7 +48,7 @@
     <!-- Search -->
     <div class="mz-pos-customer-search">
       <div class="mz-pos-customer-input bg-surface-container-high">
-        <mat-icon>person_search</mat-icon>
+        <mat-icon svgIcon="heroicons_outline:magnifying-glass"></mat-icon>
         <input
           type="text"
           autocomplete="off"
@@ -65,7 +67,7 @@
         [attr.aria-label]="t('new')"
         (click)="openForm()"
       >
-        <mat-icon>person_add</mat-icon>
+        <mat-icon svgIcon="heroicons_outline:user-plus"></mat-icon>
       </button>
     </div>
 

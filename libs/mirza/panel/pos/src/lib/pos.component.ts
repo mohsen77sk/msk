@@ -15,15 +15,19 @@ import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatDialog } from '@angular/material/dialog';
+import { Customer } from '@msk/mirza/panel/customers';
+import { Product } from '@msk/mirza/panel/products';
+import { PosOfflineService } from './pos-offline.service';
+import { PosQueueComponent } from './pos-queue.component';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { MskHttpErrorResponse } from '@msk/shared/data-access';
 import { MskSnackbarService } from '@msk/shared/services/snack-bar';
 import { StoreService } from '@msk/mirza/shell/core/store';
-import { LockupPaymentTypeSortData, PaymentTypesService } from '@msk/mirza/panel/payment-types';
-import { SaleInvoice, SaleReceiptPrinter, SalesService } from '@msk/mirza/panel/sales';
-import { catchError, EMPTY, finalize, forkJoin } from 'rxjs';
+import { SaleInvoice, SaleReceiptPrinter } from '@msk/mirza/panel/sales';
+import { catchError, EMPTY, finalize, forkJoin, from } from 'rxjs';
 import { PosService } from './pos.service';
 import { PosCartStore } from './pos-cart.store';
 import { PosCatalog } from './pos.types';
@@ -32,7 +36,6 @@ import { PosCartComponent } from './cart/pos-cart.component';
 import { PosCustomerComponent } from './customer/pos-customer.component';
 import { PosPayComponent } from './pay/pos-pay.component';
 
-const PAYMENT_TYPES_PAGE_SIZE = 50;
 const SALE_SNACKBAR_DURATION = 8000;
 
 @Component({
@@ -59,8 +62,8 @@ export class PosComponent {
   private _destroyRef = inject(DestroyRef);
   private _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private _posService = inject(PosService);
-  private _salesService = inject(SalesService);
-  private _paymentTypesService = inject(PaymentTypesService);
+  readonly offline = inject(PosOfflineService);
+  private _dialog = inject(MatDialog);
   private _receiptPrinter = inject(SaleReceiptPrinter);
   private _storeService = inject(StoreService);
   private _matSnackBar = inject(MatSnackBar);
@@ -95,14 +98,7 @@ export class PosComponent {
    */
   load(): void {
     this.loadError.set('');
-    forkJoin([
-      this._posService.getCatalog(),
-      this._paymentTypesService.getPaymentTypes({
-        page: 1,
-        pageSize: PAYMENT_TYPES_PAGE_SIZE,
-        sortBy: `${LockupPaymentTypeSortData.active} ${LockupPaymentTypeSortData.direction}`,
-      }),
-    ])
+    forkJoin([this._posService.getCatalog(), this._posService.getPaymentTypes()])
       .pipe(
         catchError((response: MskHttpErrorResponse) => {
           this.loadError.set(response.error?.message || this._translocoService.translate('pos.errors.load-failed'));
@@ -111,9 +107,13 @@ export class PosComponent {
         takeUntilDestroyed(this._destroyRef),
       )
       .subscribe(([catalog, paymentTypes]) => {
-        this.cart.setPaymentTypes(paymentTypes.items);
+        this.cart.setPaymentTypes(paymentTypes);
         this.catalog.set(catalog);
       });
+  }
+
+  showQueue(): void {
+    this._dialog.open(PosQueueComponent, { width: '560px', maxWidth: '95vw', direction: 'rtl' });
   }
 
   focusInput(): void {
@@ -140,15 +140,43 @@ export class PosComponent {
   submit(): void {
     if (!this.cart.canSubmit()) return;
 
-    const payload = this.cart.toPayload();
+    const payload = this.cart.preparePayload();
     this.cart.submitting.set(true);
-    this._salesService
-      .createSale(payload)
+    const products = new Map(this.catalog()?.products.map((product) => [product.id, product]));
+    const receipt = new SaleInvoice({
+      id: 0,
+      number: '',
+      source: 'pos',
+      snappfoodOrderId: null,
+      total: payload.total,
+      discount: payload.discount,
+      tax: 0,
+      deliveryFee: 0,
+      note: payload.note,
+      customer: this.cart.customer() as Customer | undefined,
+      saleItems: payload.saleItems.map((item, index) => ({
+        ...item,
+        addons: this.cart.lines()[index].addons ?? [],
+        unitPrice: item.unitPrice ?? null,
+        note: item.note ?? null,
+        // The receipt needs only these catalog fields; retain the cart's name even if the product disappeared.
+        product: {
+          id: item.productId,
+          name: this.cart.lines()[index].name,
+          unit: products.get(item.productId)?.unit,
+        } as Product,
+      })),
+      paymentTypes: payload.paymentTypes.map((payment) => ({
+        ...payment,
+        paymentType: this.cart.paymentTypes().find((type) => type.id === payment.paymentTypeId),
+      })),
+    });
+    from(this.offline.accept(payload, receipt))
       .pipe(
         finalize(() => this.cart.submitting.set(false)),
         catchError((response: MskHttpErrorResponse) => {
           this._mskSnackbarService.error(
-            response.error?.message || this._translocoService.translate('pos.errors.save-failed'),
+            response.error?.message || response.message || this._translocoService.translate('pos.errors.save-failed'),
           );
           return EMPTY;
         }),

@@ -4,6 +4,7 @@
 export class QuickNote {
   id: number;
   label: string;
+  price: number;
   sortOrder: number;
   isActive: boolean;
   // Empty = all products
@@ -12,6 +13,7 @@ export class QuickNote {
   constructor(input: Partial<QuickNote>) {
     this.id = input.id ?? 0;
     this.label = input.label ?? '';
+    this.price = input.price ?? 0;
     this.sortOrder = input.sortOrder ?? 0;
     this.isActive = input.isActive ?? true;
     this.categoryIds = input.categoryIds ?? [];
@@ -20,6 +22,7 @@ export class QuickNote {
 
 export interface ISaveQuickNote {
   id?: number;
+  price?: number;
   label: string;
   isActive: boolean;
   categoryIds: number[];

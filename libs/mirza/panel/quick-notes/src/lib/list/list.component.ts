@@ -1,3 +1,4 @@
+import { MskCurrencyPipe } from '@msk/shared/pipes/currency';
 import { Component, DestroyRef, OnInit, ViewEncapsulation, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -20,6 +21,7 @@ import { QuickNotesService } from '../quick-notes.service';
   templateUrl: './list.component.html',
   encapsulation: ViewEncapsulation.None,
   imports: [
+    MskCurrencyPipe,
     RouterLink,
     RouterOutlet,
     DragDropModule,

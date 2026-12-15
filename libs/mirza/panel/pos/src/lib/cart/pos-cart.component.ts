@@ -17,8 +17,9 @@ import { MatRippleModule } from '@angular/material/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { MskCurrencyPipe } from '@msk/shared/pipes/currency';
 import { MskConfirmationService } from '@msk/shared/services/confirmation';
-import { QuickNote, QuickNotesService, joinSaleLineNote, quickNoteApplies } from '@msk/mirza/panel/quick-notes';
+import { QuickNote, joinSaleLineNote, quickNoteApplies } from '@msk/mirza/panel/quick-notes';
 import { catchError, of } from 'rxjs';
+import { PosService } from '../pos.service';
 import { PosCartStore } from '../pos-cart.store';
 import { PosCartLine } from '../pos.types';
 
@@ -32,17 +33,16 @@ import { PosCartLine } from '../pos.types';
 export class PosCartComponent {
   private _translocoService = inject(TranslocoService);
   private _confirmationService = inject(MskConfirmationService);
-  private _quickNotesService = inject(QuickNotesService);
+  private _posService = inject(PosService);
   readonly cart = inject(PosCartStore);
 
   // Product id -> category id, from the catalog
   readonly categoryIdByProduct = input<Map<number, number | null>>(new Map());
 
   // The store's active quick notes, in chip order; without them only "دیگر…" is offered
-  private _quickNotes = toSignal(
-    this._quickNotesService.getQuickNotes(true).pipe(catchError(() => of([] as QuickNote[]))),
-    { initialValue: [] as QuickNote[] },
-  );
+  private _quickNotes = toSignal(this._posService.getQuickNotes().pipe(catchError(() => of([] as QuickNote[]))), {
+    initialValue: [] as QuickNote[],
+  });
 
   // Line whose free-text note input is open
   readonly otherNoteLineId = signal<number | null>(null);
@@ -92,12 +92,35 @@ export class PosCartComponent {
    * already has (free text, or a quick note since deactivated) so it can be removed
    * @param line
    */
-  chips(line: PosCartLine): string[] {
+  chips(line: PosCartLine): { id: number; label: string; price: number }[] {
     const categoryId = this.categoryIdByProduct().get(line.productId);
-    const labels = this._quickNotes()
-      .filter((note) => quickNoteApplies(note, categoryId))
-      .map((note) => note.label);
-    return [...labels, ...line.notes.filter((note) => !labels.includes(note))];
+    const notes = this._quickNotes().filter((note) => quickNoteApplies(note, categoryId));
+    const chips = notes.map((note) => {
+      const saved = line.addons?.find((addon) => addon.quickNoteId === note.id);
+      return { id: note.id, label: saved?.label ?? note.label, price: saved?.price ?? note.price };
+    });
+    for (const addon of line.addons ?? []) {
+      if (!chips.some((chip) => chip.id === addon.quickNoteId)) {
+        chips.push({ id: addon.quickNoteId, label: addon.label, price: addon.price });
+      }
+    }
+    return [
+      ...chips,
+      ...line.notes
+        .filter((label) => !chips.some((chip) => chip.label === label && !chip.price))
+        .map((label) => ({ id: 0, label, price: 0 })),
+    ];
+  }
+
+  hasChip(line: PosCartLine, chip: { id: number; label: string; price: number }): boolean {
+    return chip.price > 0
+      ? !!line.addons?.some((addon) => addon.quickNoteId === chip.id)
+      : line.notes.includes(chip.label);
+  }
+
+  toggleChip(line: PosCartLine, chip: { id: number; label: string; price: number }): void {
+    if (chip.price > 0) this.cart.toggleAddon(line.id, chip);
+    else this.cart.toggleNote(line.id, chip.label);
   }
 
   /**
@@ -136,6 +159,7 @@ export class PosCartComponent {
   clear(): void {
     this._confirmationService
       .open({
+        icon: { show: false },
         title: this._translocoService.translate('pos.clear-cart'),
         message: this._translocoService.translate('pos.clear-cart-message'),
         actions: {

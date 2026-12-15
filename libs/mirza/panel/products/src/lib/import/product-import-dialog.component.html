@@ -1,0 +1,41 @@
+<h2 mat-dialog-title>ورود از اکسل</h2>
+<mat-dialog-content dir="rtl">
+  <button mat-button (click)="download()" [disabled]="busy()">دریافت الگوی اکسل</button>
+  <p>قیمت‌های فایل به ریال هستند. حداکثر ۲۰۰۰ ردیف و ۲ مگابایت. فقط ردیف‌های معتبر ثبت می‌شوند.</p>
+  <label for="product-import-file">فایل محصولات</label>
+  <input id="product-import-file" type="file" accept=".xlsx" [disabled]="busy()" (change)="selectFile($event)" />
+  <p>محصول تکراری (نام یکسان در همان دسته‌بندی):</p>
+  <mat-radio-group aria-label="محصول تکراری" [value]="duplicate()" [disabled]="busy()" (change)="setDuplicate($event.value)">
+    <mat-radio-button value="skip">رد کن</mat-radio-button>
+    <mat-radio-button value="updatePrice">فقط قیمت را به‌روز کن</mat-radio-button>
+  </mat-radio-group>
+  @if (error()) { <p class="import-errors" role="alert">{{ error() }}</p> }
+  @if (busy()) { <p role="status">در حال پردازش…</p> }
+  @if (result(); as preview) {
+    <mat-chip-set aria-label="خلاصه ورود">
+      <mat-chip>کل: {{ preview.summary.total }}</mat-chip>
+      <mat-chip>ایجاد: {{ preview.summary.create }}</mat-chip>
+      <mat-chip>به‌روزرسانی قیمت: {{ preview.summary.updatePrice }}</mat-chip>
+      <mat-chip>رد: {{ preview.summary.skip }}</mat-chip>
+      <mat-chip>خطا: {{ preview.summary.error }}</mat-chip>
+      <mat-chip>دسته‌بندی جدید: {{ preview.summary.newCategories }}</mat-chip>
+    </mat-chip-set>
+    <div style="overflow-x: auto">
+      <table>
+        <thead><tr><th>ردیف</th><th>نام</th><th>دسته‌بندی</th><th>قیمت</th><th>عملیات</th><th>خطاها</th></tr></thead>
+        <tbody>
+          @for (row of preview.rows; track row.row) {
+            <tr><td>{{ row.row }}</td><td>{{ row.name }}</td><td>{{ row.category }}</td>
+              <td>{{ row.price | mskCurrency }}</td><td>{{ actions[row.action] }}</td>
+              <td class="import-errors">{{ row.errors.join('؛ ') }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close [disabled]="busy()">بستن</button>
+  <button mat-stroked-button (click)="run(true)" [disabled]="!file() || busy()">پیش‌نمایش</button>
+  <button mat-flat-button (click)="run(false)" [disabled]="busy() || !result() || !(result()!.summary.create + result()!.summary.updatePrice)">ثبت</button>
+</mat-dialog-actions>

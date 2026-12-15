@@ -8,6 +8,7 @@
       </div>
       <msk-sort-menu [sortData]="sortData" [sortItems]="sortItems" />
     </div>
+    <button *mzStoreCan="'products.manage'" mat-stroked-button (click)="openImport()">ورود از اکسل</button>
     <div class="filter-container">
       <msk-filter-menu
         [label]="t('products.details.category')"

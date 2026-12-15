@@ -2,7 +2,7 @@ import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { StoreService } from '@msk/mirza/shell/core/store';
 import { PaymentType } from '@msk/mirza/panel/payment-types';
 import { ICreateSale } from '@msk/mirza/panel/sales';
-import { SALE_LINE_NOTE_MAX_LENGTH, joinSaleLineNote } from '@msk/mirza/panel/quick-notes';
+import { QuickNote, SALE_LINE_NOTE_MAX_LENGTH, joinSaleLineNote } from '@msk/mirza/panel/quick-notes';
 import {
   LEGACY_POS_QUICK_NOTE_LABELS,
   PosCartLine,
@@ -38,11 +38,10 @@ export class PosCartStore {
   readonly submitting = signal(false);
 
   private _lastLineId = 0;
+  private _submission = signal<PosCartState['submission']>(null);
 
   // Derived
-  readonly subtotal = computed(() =>
-    this.lines().reduce((sum, line) => sum + Math.round(line.unitPrice * line.quantity), 0),
-  );
+  readonly subtotal = computed(() => this.lines().reduce((sum, line) => sum + this.lineTotal(line), 0));
   readonly discount = computed(() => Math.min(Math.max(this.discountInput() || 0, 0), this.subtotal()));
   readonly total = computed(() => this.subtotal() - this.discount());
   readonly unitCount = computed(() => this.lines().reduce((sum, line) => sum + line.quantity, 0));
@@ -86,7 +85,9 @@ export class PosCartStore {
    * @param product
    */
   add(product: PosProduct): void {
-    const plain = this.lines().find((line) => line.productId === product.id && !line.notes.length);
+    const plain = this.lines().find(
+      (line) => line.productId === product.id && !line.notes.length && !line.addons?.length,
+    );
     if (plain) {
       this._updateLine(plain.id, (line) => ({ ...line, quantity: line.quantity + 1 }));
       this.selectedLineId.set(plain.id);
@@ -96,7 +97,15 @@ export class PosCartStore {
     const id = this._nextLineId();
     this.lines.update((lines) => [
       ...lines,
-      { id, productId: product.id, name: product.name, unitPrice: product.sellPrice, quantity: 1, notes: [] },
+      {
+        id,
+        productId: product.id,
+        name: product.name,
+        unitPrice: product.sellPrice,
+        quantity: 1,
+        notes: [],
+        addons: [],
+      },
     ]);
     this.selectedLineId.set(id);
   }
@@ -170,6 +179,30 @@ export class PosCartStore {
     }
   }
 
+  /** Total includes each add-on per product unit, rounded to Rial. */
+  lineTotal(line: PosCartLine): number {
+    return Math.round(
+      (line.unitPrice + (line.addons ?? []).reduce((sum, addon) => sum + addon.price * addon.quantity, 0)) *
+        line.quantity,
+    );
+  }
+
+  /** Priced chips follow the same add/remove toggle as plain notes. */
+  toggleAddon(lineId: number, note: Pick<QuickNote, 'id' | 'label' | 'price'>): void {
+    const line = this.lines().find((line) => line.id === lineId);
+    if (!line) return;
+    const addons = line.addons ?? [];
+    const selected = addons.some((addon) => addon.quickNoteId === note.id);
+    if (!selected && !this.fitsNote(line, note.label)) return;
+    this._updateLine(lineId, (line) => ({
+      ...line,
+      addons: selected
+        ? addons.filter((addon) => addon.quickNoteId !== note.id)
+        : [...addons, { quickNoteId: note.id, label: note.label, price: note.price, quantity: 1 }],
+    }));
+    this._setNotes(lineId, line.notes);
+  }
+
   /**
    * Add free text to one line's notes; it joins the same note set as the quick notes
    * @param lineId
@@ -193,7 +226,10 @@ export class PosCartStore {
    * @param note
    */
   fitsNote(line: PosCartLine, note: string): boolean {
-    return joinSaleLineNote([...line.notes, note.trim()]).length <= SALE_LINE_NOTE_MAX_LENGTH;
+    return (
+      joinSaleLineNote([...line.notes, ...(line.addons ?? []).map((addon) => addon.label), note.trim()]).length <=
+      SALE_LINE_NOTE_MAX_LENGTH
+    );
   }
 
   /**
@@ -210,7 +246,7 @@ export class PosCartStore {
     this.lines.set([
       ...lines.slice(0, index),
       { ...line, quantity: line.quantity - 1 },
-      { ...line, id, quantity: 1, notes: [...line.notes] },
+      { ...line, id, quantity: 1, notes: [...line.notes], addons: line.addons?.map((addon) => ({ ...addon })) },
       ...lines.slice(index + 1),
     ]);
     this.selectedLineId.set(id);
@@ -269,12 +305,27 @@ export class PosCartStore {
   /**
    * POST /sale payload
    */
+  preparePayload(): ICreateSale {
+    const payload = this.toPayload();
+    const fingerprint = JSON.stringify(payload);
+    if (this._submission()?.fingerprint !== fingerprint) {
+      this._submission.set({ id: crypto.randomUUID(), createdAt: new Date().toISOString(), fingerprint });
+    }
+    // Persist before checkout starts, including when a refresh interrupts the request.
+    this._save(this._snapshot());
+    const submission = this._submission()!;
+    return { ...payload, clientRequestId: submission.id, clientCreatedAt: submission.createdAt };
+  }
+
   toPayload(): ICreateSale {
     const saleItems = this.lines().map((line) => ({
       productId: line.productId,
       quantity: line.quantity,
       unitPrice: line.unitPrice,
-      total: Math.round(line.unitPrice * line.quantity),
+      total: this.lineTotal(line),
+      addons: line.addons?.length
+        ? line.addons.map(({ quickNoteId, quantity }) => ({ quickNoteId, quantity }))
+        : undefined,
       note: line.notes.length ? joinSaleLineNote(line.notes) : undefined,
     }));
     const total = saleItems.reduce((sum, item) => sum + item.total, 0) - this.discount();
@@ -300,12 +351,14 @@ export class PosCartStore {
    * Empty the cart; the payment type choice stays
    */
   clear(): void {
+    this._submission.set(null);
     this.lines.set([]);
     this.selectedLineId.set(null);
     this.customer.set(null);
     this.discountInput.set(0);
     this.note.set('');
     this.closeSplit();
+    this._save(this._snapshot());
   }
 
   // -----------------------------------------------------------------------------------------------------
@@ -329,7 +382,21 @@ export class PosCartStore {
     const line = lines[index];
 
     const twinIndex = lines.findIndex(
-      (x) => x.id !== lineId && x.productId === line.productId && samePosNotes(x.notes, notes),
+      (x) =>
+        x.id !== lineId &&
+        x.productId === line.productId &&
+        x.unitPrice === line.unitPrice &&
+        samePosNotes(x.notes, notes) &&
+        (x.addons ?? []).length === (line.addons ?? []).length &&
+        (x.addons ?? []).every((addon) =>
+          line.addons?.some(
+            (other) =>
+              other.quickNoteId === addon.quickNoteId &&
+              other.quantity === addon.quantity &&
+              other.price === addon.price &&
+              other.label === addon.label,
+          ),
+        ),
     );
     if (twinIndex === -1) {
       this._updateLine(lineId, (x) => ({ ...x, notes }));
@@ -356,6 +423,7 @@ export class PosCartStore {
 
   private _snapshot(): PosCartState {
     return {
+      submission: this._submission(),
       lines: this.lines(),
       selectedLineId: this.selectedLineId(),
       customer: this.customer(),
@@ -383,10 +451,12 @@ export class PosCartStore {
       return;
     }
     if (!state || !Array.isArray(state.lines)) return;
+    this._submission.set(state.submission ?? null);
 
     // Carts saved before lines had ids get fresh ones; old quick-note keys become labels
     const lines = state.lines.map((line) => ({
       ...line,
+      addons: line.addons ?? [],
       id: Number.isInteger(line.id) ? line.id : 0,
       notes: (line.notes ?? []).map((note) => LEGACY_POS_QUICK_NOTE_LABELS[note] ?? note),
     }));

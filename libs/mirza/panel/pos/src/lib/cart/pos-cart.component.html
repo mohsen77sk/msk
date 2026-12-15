@@ -6,7 +6,7 @@
     </span>
     @if (cart.lines().length) {
       <button type="button" matButton class="text-error" (click)="clear()">
-        <mat-icon>delete_sweep</mat-icon>
+        <mat-icon svgIcon="heroicons_outline:trash"></mat-icon>
         {{ t('clear-cart') }}
       </button>
     }
@@ -27,7 +27,14 @@
             (click)="cart.select(line.id)"
           >
             <span class="mz-pos-line-name">{{ line.name }}</span>
-            <span class="mz-pos-line-total">{{ line.unitPrice * line.quantity | mskCurrency }}</span>
+            <span class="mz-pos-line-total">{{ cart.lineTotal(line) | mskCurrency }}</span>
+            @for (addon of line.addons; track addon.quickNoteId) {
+              <span class="mz-pos-line-notes text-primary">
+                {{ addon.label }} × {{ addon.quantity }} · +{{
+                  addon.price * addon.quantity * line.quantity | mskCurrency
+                }}
+              </span>
+            }
             @if (line.notes.length) {
               <span class="mz-pos-line-notes text-primary">{{ noteText(line.notes) }}</span>
             }
@@ -40,7 +47,9 @@
               [attr.aria-label]="t('decrease')"
               (click)="cart.select(line.id); cart.changeQuantity(line.id, -1)"
             >
-              <mat-icon>{{ line.quantity === 1 ? 'delete' : 'remove' }}</mat-icon>
+              <mat-icon
+                [svgIcon]="line.quantity === 1 ? 'heroicons_outline:trash' : 'heroicons_outline:minus'"
+              ></mat-icon>
             </button>
             <span class="mz-pos-line-qty-value">{{ line.quantity }}</span>
             <button
@@ -49,7 +58,7 @@
               [attr.aria-label]="t('increase')"
               (click)="cart.select(line.id); cart.changeQuantity(line.id, 1)"
             >
-              <mat-icon>add</mat-icon>
+              <mat-icon svgIcon="heroicons_outline:plus"></mat-icon>
             </button>
           </div>
         </div>
@@ -57,15 +66,18 @@
         <!-- Quick notes of the selected line -->
         @if (selected) {
           <div class="mz-pos-chips">
-            @for (note of chips(line); track note) {
+            @for (note of chips(line); track $index) {
               <button
                 type="button"
                 class="mz-pos-chip"
                 matRipple
-                [attr.aria-pressed]="line.notes.includes(note)"
-                (click)="cart.toggleNote(line.id, note)"
+                [attr.aria-pressed]="hasChip(line, note)"
+                (click)="toggleChip(line, note)"
               >
-                {{ note }}
+                {{ note.label }}
+                @if (note.price > 0) {
+                  <span>+{{ note.price | mskCurrency }}</span>
+                }
               </button>
             }
             <!-- Free text: joins the same note set, so identical lines still merge -->
@@ -94,13 +106,13 @@
                 data-pos-keep-focus
                 (click)="openOtherNote(line.id)"
               >
-                <mat-icon>edit_note</mat-icon>
+                <mat-icon svgIcon="heroicons_outline:pencil-square"></mat-icon>
                 {{ t('other-note') }}
               </button>
             }
             @if (line.quantity > 1) {
               <button type="button" class="mz-pos-chip mz-pos-chip-split" matRipple (click)="cart.splitOne(line.id)">
-                <mat-icon>call_split</mat-icon>
+                <mat-icon svgIcon="heroicons_outline:arrows-right-left"></mat-icon>
                 {{ t('split-one') }}
               </button>
             }
@@ -109,7 +121,7 @@
       </div>
     } @empty {
       <div class="mz-pos-cart-empty text-on-surface-variant">
-        <mat-icon>shopping_cart</mat-icon>
+        <mat-icon svgIcon="heroicons_outline:shopping-cart"></mat-icon>
         <span>{{ t('cart-empty') }}</span>
       </div>
     }
