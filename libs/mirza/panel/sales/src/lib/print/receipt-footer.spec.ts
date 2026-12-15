@@ -27,6 +27,44 @@ describe('Receipt footer rendering', () => {
     });
   });
 
+  it('renders snapshot add-on amounts in both receipt formats without duplicating labels', () => {
+    const pricedSale = {
+      ...sale,
+      total: 230,
+      discount: 10,
+      saleItems: [
+        {
+          product: { name: 'قهوه', sellPrice: 999 },
+          quantity: 2,
+          unitPrice: 100,
+          total: 240,
+          note: 'داغ، شیر اضافه',
+          addons: [{ quickNoteId: 9, label: 'شیر اضافه', price: 20, quantity: 1 }],
+        },
+      ],
+    } as unknown as SaleInvoice;
+    const receiptData = new ReceiptPrintData(pricedSale, store(footer));
+    const invoiceData = new InvoicePrintData(pricedSale, store(footer));
+    expect(receiptData.subtotal).toBe(240);
+    expect(invoiceData.itemsSubtotal).toBe(240);
+    expect(receiptData.items[0]).toMatchObject({ price: 100, note: 'داغ', addons: pricedSale.saleItems[0].addons });
+    expect(invoiceData.items[0]).toMatchObject({ unitPrice: 100, note: 'داغ', addons: pricedSale.saleItems[0].addons });
+    const receipt = TestBed.createComponent(SaleReceiptPrintComponent);
+    const invoice = TestBed.createComponent(SaleInvoicePrintComponent);
+    receipt.componentRef.setInput('data', receiptData);
+    invoice.componentRef.setInput('data', invoiceData);
+    receipt.detectChanges();
+    invoice.detectChanges();
+    for (const fixture of [receipt, invoice]) {
+      const body = fixture.nativeElement.querySelector('tbody') as HTMLElement;
+      expect(body.textContent?.match(/شیر اضافه/g)).toHaveLength(1);
+      expect(body.textContent).toContain('+');
+      expect(body.textContent).toContain('داغ');
+      // PDF pagination keeps each product and its add-ons in one measured row.
+      expect(body.querySelectorAll('tr')).toHaveLength(1);
+    }
+  });
+
   it('prints multiline text and literal markup safely on the 80mm receipt', () => {
     const fixture = TestBed.createComponent(SaleReceiptPrintComponent);
     fixture.componentRef.setInput('data', new ReceiptPrintData(sale, store(footer)));

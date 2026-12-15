@@ -1,4 +1,7 @@
+import { MskMaskDirective } from '@msk/shared/directives/mask';
+import { MskCurrencySymbolDirective } from '@msk/shared/directives/currency-symbol';
 import { NgTemplateOutlet } from '@angular/common';
+import { MskCurrencyPipe } from '@msk/shared/pipes/currency';
 import { Component, OnInit, ViewEncapsulation, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -34,6 +37,9 @@ import { QUICK_NOTE_LABEL_MAX_LENGTH, QuickNote } from '../../quick-notes.types'
   templateUrl: './details.component.html',
   encapsulation: ViewEncapsulation.None,
   imports: [
+    MskCurrencyPipe,
+    MskMaskDirective,
+    MskCurrencySymbolDirective,
     NgTemplateOutlet,
     FormsModule,
     ReactiveFormsModule,
@@ -68,6 +74,7 @@ export class QuickNotesCardDetailsComponent implements OnInit {
       Validators.required,
       Validators.maxLength(QUICK_NOTE_LABEL_MAX_LENGTH),
     ]),
+    price: this._formBuilder.control<number | null>(0, Validators.min(0)),
     isActive: this._formBuilder.nonNullable.control(true),
     // Empty = all products
     categoryIds: this._formBuilder.nonNullable.control<number[]>([]),
@@ -105,7 +112,12 @@ export class QuickNotesCardDetailsComponent implements OnInit {
     // Patch value form
     const item = this.data.item();
     if (item) {
-      this.form.patchValue({ label: item.label, isActive: item.isActive, categoryIds: item.categoryIds });
+      this.form.patchValue({
+        label: item.label,
+        price: item.price,
+        isActive: item.isActive,
+        categoryIds: item.categoryIds,
+      });
     }
   }
 
@@ -170,7 +182,12 @@ export class QuickNotesCardDetailsComponent implements OnInit {
     }
 
     const value = this.form.getRawValue();
-    const body = { label: value.label.trim(), isActive: value.isActive, categoryIds: value.categoryIds };
+    const body = {
+      label: value.label.trim(),
+      price: value.price ?? 0,
+      isActive: value.isActive,
+      categoryIds: value.categoryIds,
+    };
 
     // Disable the form
     this.form.disable();

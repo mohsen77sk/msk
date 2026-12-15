@@ -98,10 +98,7 @@ export class PosComponent {
    */
   load(): void {
     this.loadError.set('');
-    forkJoin([
-      this._posService.getCatalog(),
-      this._posService.getPaymentTypes(),
-    ])
+    forkJoin([this._posService.getCatalog(), this._posService.getPaymentTypes()])
       .pipe(
         catchError((response: MskHttpErrorResponse) => {
           this.loadError.set(response.error?.message || this._translocoService.translate('pos.errors.load-failed'));
@@ -147,18 +144,31 @@ export class PosComponent {
     this.cart.submitting.set(true);
     const products = new Map(this.catalog()?.products.map((product) => [product.id, product]));
     const receipt = new SaleInvoice({
-      id: 0, number: '', source: 'pos', snappfoodOrderId: null,
-      total: payload.total, discount: payload.discount, tax: 0, deliveryFee: 0, note: payload.note,
+      id: 0,
+      number: '',
+      source: 'pos',
+      snappfoodOrderId: null,
+      total: payload.total,
+      discount: payload.discount,
+      tax: 0,
+      deliveryFee: 0,
+      note: payload.note,
       customer: this.cart.customer() as Customer | undefined,
       saleItems: payload.saleItems.map((item, index) => ({
-        ...item, unitPrice: item.unitPrice ?? null, note: item.note ?? null,
+        ...item,
+        addons: this.cart.lines()[index].addons ?? [],
+        unitPrice: item.unitPrice ?? null,
+        note: item.note ?? null,
         // The receipt needs only these catalog fields; retain the cart's name even if the product disappeared.
         product: {
-          id: item.productId, name: this.cart.lines()[index].name, unit: products.get(item.productId)?.unit,
+          id: item.productId,
+          name: this.cart.lines()[index].name,
+          unit: products.get(item.productId)?.unit,
         } as Product,
       })),
       paymentTypes: payload.paymentTypes.map((payment) => ({
-        ...payment, paymentType: this.cart.paymentTypes().find((type) => type.id === payment.paymentTypeId),
+        ...payment,
+        paymentType: this.cart.paymentTypes().find((type) => type.id === payment.paymentTypeId),
       })),
     });
     from(this.offline.accept(payload, receipt))

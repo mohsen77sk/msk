@@ -1,4 +1,4 @@
-import { SaleInvoice, SaleInvoiceItem } from '../sales.types';
+import { SaleInvoice, SaleInvoiceItem, SaleItemAddon, saleItemPlainNote } from '../sales.types';
 import { Store } from '@msk/mirza/shell/core/store';
 import { PaymentTypeDetail } from '@msk/mirza/panel/payment-types';
 
@@ -47,6 +47,7 @@ export class ReceiptPrintData {
 export class ReceiptPrintItem {
   productName: string;
   note?: string;
+  addons?: SaleItemAddon[];
   price: number;
   quantity: number;
   unit?: string;
@@ -54,7 +55,8 @@ export class ReceiptPrintItem {
 
   constructor(input: SaleInvoiceItem) {
     this.productName = input.product?.name ?? '-';
-    this.note = input.note ?? undefined;
+    this.note = saleItemPlainNote(input) || undefined;
+    this.addons = input.addons ?? [];
     this.quantity = input.quantity;
     this.unit = input.product?.unit;
     this.total = input.total;

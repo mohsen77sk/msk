@@ -9,7 +9,9 @@
     "isActive": "Active",
     "categories": "Categories",
     "allProducts": "All products",
-    "categoriesHint": "Empty means it is shown for all products."
+    "categoriesHint": "Empty means it is shown for all products.",
+    "price": "Add-on price (optional)",
+    "priceHint": "Zero or empty means a free text note."
   },
   "list": {
     "inactive": "Inactive",

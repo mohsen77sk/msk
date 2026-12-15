@@ -119,6 +119,13 @@
           <td class="sale-invoice-print__col-row">{{ $index + 1 | mzPersianDigits }}</td>
           <td>
             {{ item.productName }}
+            @for (addon of item.addons; track addon.quickNoteId) {
+              <div class="sale-invoice-print__note">
+                {{ addon.label }} × {{ addon.quantity }} · +{{
+                  addon.price * addon.quantity * item.quantity | mskCurrency: undefined
+                }}
+              </div>
+            }
             @if (item.note) {
               <div class="sale-invoice-print__note">{{ item.note }}</div>
             }

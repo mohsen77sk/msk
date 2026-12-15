@@ -99,6 +99,27 @@ describe('PosOfflineService', () => {
     expect(sale.saleDate).toBeInstanceOf(Date);
   });
 
+  it('persists priced add-ons and replays the same ID-only payload from the outbox', async () => {
+    const addonPayload = {
+      ...payload,
+      saleItems: [{ ...payload.saleItems[0], addons: [{ quickNoteId: 9, quantity: 2 }] }],
+    };
+    const localReceipt = new SaleInvoice({
+      ...receipt,
+      saleItems: [
+        { ...payload.saleItems[0], addons: [{ quickNoteId: 9, label: 'شیر اضافه', price: 20, quantity: 2 }] },
+      ],
+    } as unknown as SaleInvoice);
+    await service.accept(addonPayload, localReceipt);
+    const entry = [...rows.values()][0];
+    expect(entry.payload.saleItems[0].addons).toEqual([{ quickNoteId: 9, quantity: 2 }]);
+    expect(JSON.stringify(entry)).toContain('شیر اضافه');
+    isOnline = true;
+    await service.sync();
+    expect(sales.createSale).toHaveBeenCalledWith(expect.objectContaining({ saleItems: addonPayload.saleItems }));
+    expect(rows.size).toBe(0);
+  });
+
   it('sends online creates with the same durable UUID and removes successful entries', async () => {
     isOnline = true;
     expect((await service.accept(payload, receipt)).number).toBe('123');

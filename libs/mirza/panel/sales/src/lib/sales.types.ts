@@ -15,7 +15,26 @@ export type SaleSource = 'manual' | 'pos' | 'snappfood';
 /**
  * A sale line as stored: the same product can be on several lines with different notes
  */
+export interface SaleItemAddon {
+  quickNoteId: number;
+  label: string;
+  price: number;
+  quantity: number;
+}
+
+/** Notes without the add-on labels already rendered in their own priced rows. */
+export function saleItemPlainNote(item: { note?: string | null; addons?: SaleItemAddon[] | null }): string {
+  if (!item.addons?.length) return item.note ?? '';
+  const labels = new Set(item.addons.map((addon) => addon.label));
+  return (item.note ?? '')
+    .split('،')
+    .map((part) => part.trim())
+    .filter((part) => !labels.has(part))
+    .join('، ');
+}
+
 export class SaleInvoiceItem extends ProductItem {
+  addons?: SaleItemAddon[] | null;
   // Per unit, before the invoice discount; null on sales saved before it was stored
   unitPrice: number | null;
   note: string | null;
@@ -24,6 +43,7 @@ export class SaleInvoiceItem extends ProductItem {
     super(input);
     this.unitPrice = input.unitPrice ?? null;
     this.note = input.note ?? null;
+    this.addons = input.addons?.map((addon) => ({ ...addon })) ?? null;
   }
 }
 
@@ -78,6 +98,7 @@ export interface ICreateSaleInvoice {
 }
 
 export interface ICreateSaleItem {
+  addons?: { quickNoteId: number; quantity?: number }[];
   productId: number;
   quantity: number;
   total: number;
@@ -117,6 +138,7 @@ export interface IPaymentTypeForm {
   value: FormControl<number | null>;
 }
 export interface ISaleItemForm {
+  addons: FormControl<SaleItemAddon[]>;
   product: FormControl<Product | null>;
   quantity: FormControl<number | null>;
   total: FormControl<number | null>;

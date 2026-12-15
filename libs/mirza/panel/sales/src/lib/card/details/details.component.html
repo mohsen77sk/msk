@@ -207,8 +207,15 @@
               <small class="text-secondary bidi-isolate-ltr">#{{ item.product?.code }}</small>
             }
           </span>
-          @if (item.note) {
-            <span>{{ item.note }}</span>
+          @for (addon of item.addons; track addon.quickNoteId) {
+            <span
+              >{{ addon.label }} × {{ addon.quantity }} · +{{
+                addon.price * addon.quantity * item.quantity | mskCurrency
+              }}</span
+            >
+          }
+          @if (plainNote(item)) {
+            <span>{{ plainNote(item) }}</span>
           }
           <span class="dot-separated">
             <div *transloco="let t; prefix: 'products.units'">
@@ -416,8 +423,8 @@
             <!-- Quick notes of the line's product: toggle their text in the note -->
             @if (lineQuickNotes(product).length) {
               <div class="flex flex-wrap gap-2">
-                @for (label of lineQuickNotes(product); track label) {
-                  @let pressed = hasQuickNote(product, label);
+                @for (note of lineQuickNotes(product); track note.id) {
+                  @let pressed = hasQuickNote(product, note);
                   <button
                     type="button"
                     class="text-label-large rounded-full border px-3 py-1"
@@ -427,11 +434,32 @@
                     [class.border-outline-variant]="!pressed"
                     [attr.aria-pressed]="pressed"
                     [disabled]="form.disabled"
-                    (click)="toggleQuickNote(product, label)"
+                    (click)="toggleQuickNote(product, note)"
                   >
-                    {{ label }}
+                    {{ note.label }}
+                    @if (note.price > 0) {
+                      <span>+{{ note.price | mskCurrency }}</span>
+                    }
                   </button>
                 }
+              </div>
+            }
+            @for (addon of product.controls.addons.value; track addon.quickNoteId) {
+              <div class="text-primary flex items-center gap-2">
+                <span
+                  >{{ addon.label }} × {{ addon.quantity }} · +{{
+                    addon.price * addon.quantity * (product.controls.quantity.value || 0) | mskCurrency
+                  }}</span
+                >
+                <button
+                  type="button"
+                  matIconButton
+                  [disabled]="form.disabled"
+                  aria-label="حذف افزودنی"
+                  (click)="removeAddon(product, addon.quickNoteId)"
+                >
+                  <mat-icon>close</mat-icon>
+                </button>
               </div>
             }
             <!-- Line note: kept when the quantity changes, cleared when the product changes -->
