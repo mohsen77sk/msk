@@ -29,34 +29,34 @@
       <div class="sale-invoice-print__party-content">
         <div class="sale-invoice-print__party-row">
           <span class="sale-invoice-print__party-label">نام</span>
-          <span class="sale-invoice-print__party-value">{{ data()?.storeName || '----------' }}</span>
+          <span class="sale-invoice-print__party-value">{{ data()?.storeName || '------' }}</span>
         </div>
         <div class="sale-invoice-print__party-row">
           <span class="sale-invoice-print__party-label">ش.اقتصادی</span>
           <span class="sale-invoice-print__party-value" dir="ltr">{{
-            (data()?.storeEconomicCode | mzPersianDigits) || '----------'
+            (data()?.storeEconomicCode | mzPersianDigits) || '------'
           }}</span>
         </div>
         <div class="sale-invoice-print__party-row">
           <span class="sale-invoice-print__party-label">شماره ملی</span>
           <span class="sale-invoice-print__party-value" dir="ltr">{{
-            (data()?.storeNationalId | mzPersianDigits) || '----------'
+            (data()?.storeNationalId | mzPersianDigits) || '------'
           }}</span>
         </div>
         <div class="sale-invoice-print__party-row">
           <span class="sale-invoice-print__party-label">نشانی</span>
-          <span class="sale-invoice-print__party-value">{{ data()?.storeAddress || '----------' }}</span>
+          <span class="sale-invoice-print__party-value">{{ data()?.storeAddress || '------' }}</span>
         </div>
         <div class="sale-invoice-print__party-row">
           <span class="sale-invoice-print__party-label">کد پستی</span>
           <span class="sale-invoice-print__party-value" dir="ltr">{{
-            (data()?.storePostalCode | mzPersianDigits) || '----------'
+            (data()?.storePostalCode | mzPersianDigits) || '------'
           }}</span>
         </div>
         <div class="sale-invoice-print__party-row">
           <span class="sale-invoice-print__party-label">تلفن</span>
           <span class="sale-invoice-print__party-value" dir="ltr">{{
-            (data()?.storePhone | mzPersianDigits) || '----------'
+            (data()?.storePhone | mzPersianDigits) || '------'
           }}</span>
         </div>
       </div>
@@ -70,33 +70,33 @@
       <div class="sale-invoice-print__party-content">
         <div class="sale-invoice-print__party-row">
           <span class="sale-invoice-print__party-label">نام</span>
-          <span class="sale-invoice-print__party-value">{{ data()?.customerName || '----------' }}</span>
+          <span class="sale-invoice-print__party-value">{{ data()?.customerName || '------' }}</span>
         </div>
         <div class="sale-invoice-print__party-row">
           <span class="sale-invoice-print__party-label">ش.اقتصادی</span>
-          <span class="sale-invoice-print__party-value" dir="ltr">----------</span>
+          <span class="sale-invoice-print__party-value" dir="ltr">------</span>
         </div>
         <div class="sale-invoice-print__party-row">
           <span class="sale-invoice-print__party-label">شماره ملی</span>
-          <span class="sale-invoice-print__party-value" dir="ltr">----------</span>
+          <span class="sale-invoice-print__party-value" dir="ltr">------</span>
         </div>
         <div class="sale-invoice-print__party-row">
           <span class="sale-invoice-print__party-label">نشانی</span>
-          <span class="sale-invoice-print__party-value">{{ data()?.customerAddress || '----------' }}</span>
+          <span class="sale-invoice-print__party-value">{{ data()?.customerAddress || '------' }}</span>
         </div>
         <div class="sale-invoice-print__party-row">
           <span class="sale-invoice-print__party-label">کد پستی</span>
-          <span class="sale-invoice-print__party-value" dir="ltr">----------</span>
+          <span class="sale-invoice-print__party-value" dir="ltr">------</span>
         </div>
         <div class="sale-invoice-print__party-row">
           <span class="sale-invoice-print__party-label">موبایل</span>
           <span class="sale-invoice-print__party-value" dir="ltr">{{
-            (data()?.customerContactNumber | mzPersianDigits) || '----------'
+            (data()?.customerContactNumber | mzPersianDigits) || '------'
           }}</span>
         </div>
         <div class="sale-invoice-print__party-row">
           <span class="sale-invoice-print__party-label">تلفن</span>
-          <span class="sale-invoice-print__party-value" dir="ltr">----------</span>
+          <span class="sale-invoice-print__party-value" dir="ltr">------</span>
         </div>
       </div>
     </div>
