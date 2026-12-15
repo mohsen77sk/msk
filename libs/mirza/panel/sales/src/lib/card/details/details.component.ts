@@ -122,6 +122,8 @@ function customerPickedValidator(control: AbstractControl): ValidationErrors | n
 })
 export class SalesCardDetailsComponent implements OnInit {
   readonly data = inject<MskDialogData<SaleInvoice | undefined>>(MAT_DIALOG_DATA);
+  // A sale cannot be dated in the future (the date filters would never show it).
+  readonly maxSaleDate = new Date();
   readonly dialogRef = inject(MatDialogRef<SalesCardDetailsComponent>);
   private _dialog = inject(MatDialog);
   private _destroyRef = inject(DestroyRef);

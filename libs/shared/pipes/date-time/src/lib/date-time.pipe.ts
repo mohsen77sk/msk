@@ -100,11 +100,12 @@ export class MskDateTimePipe implements PipeTransform {
     const dateWithoutTime = utils.startOfDay(date);
     const baseDateWithoutTime = utils.startOfDay(new Date());
 
-    const diffInDays = Math.abs(utils.differenceInDays(dateWithoutTime, baseDateWithoutTime));
+    // Signed: a future date must read "tomorrow", not "yesterday".
+    const diffInDays = utils.differenceInDays(dateWithoutTime, baseDateWithoutTime);
     const diffInYears = Math.abs(utils.differenceInYears(dateWithoutTime, baseDateWithoutTime));
 
-    if (diffInDays <= 1) {
-      return new Intl.RelativeTimeFormat(this.matDateLocale.code, { numeric: 'auto' }).format(diffInDays * -1, 'day');
+    if (Math.abs(diffInDays) <= 1) {
+      return new Intl.RelativeTimeFormat(this.matDateLocale.code, { numeric: 'auto' }).format(diffInDays, 'day');
     }
     if (diffInYears >= 1) {
       return this._formatDate(dateWithoutTime, 'P');
