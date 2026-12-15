@@ -98,7 +98,7 @@ export function getSaleInvoicePrintStyles(): string {
       border: 1px solid ${INVOICE_BLUE_LIGHT};
       border-radius: 3px;
       overflow: hidden;
-      margin-bottom: 4mm;
+      margin-bottom: 2.5mm;
     }
 
     .sale-invoice-print__party-tab {
@@ -121,23 +121,17 @@ export function getSaleInvoicePrintStyles(): string {
 
     .sale-invoice-print__party-content {
       flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 1.2mm;
-      padding: 3mm 4mm;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1mm 4mm;
+      padding: 2mm 3mm;
+      font-size: 11px;
     }
 
     .sale-invoice-print__party-row {
       display: flex;
-      justify-content: space-between;
-      gap: 4mm;
-      border-bottom: 1px dotted #e2e8f0;
-      padding-bottom: 1mm;
-    }
-
-    .sale-invoice-print__party-row:last-child {
-      border-bottom: 0;
-      padding-bottom: 0;
+      gap: 1.5mm;
+      min-width: 0;
     }
 
     .sale-invoice-print__party-label {
@@ -146,8 +140,12 @@ export function getSaleInvoicePrintStyles(): string {
       font-weight: 600;
     }
 
+    .sale-invoice-print__party-label::after {
+      content: ' :';
+    }
+
     .sale-invoice-print__party-value {
-      text-align: left;
+      min-width: 0;
       overflow-wrap: anywhere;
     }
 
