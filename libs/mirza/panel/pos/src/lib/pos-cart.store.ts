@@ -1,4 +1,5 @@
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { UnsavedWorkRegistry } from '@msk/shared/utils/service-worker';
+import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
 import { StoreService } from '@msk/mirza/shell/core/store';
 import { PaymentType } from '@msk/mirza/panel/payment-types';
 import { ICreateSale } from '@msk/mirza/panel/sales';
@@ -73,6 +74,7 @@ export class PosCartStore {
    */
   constructor() {
     this._restore();
+    inject(UnsavedWorkRegistry).register(() => this.lines().length > 0, inject(DestroyRef));
     effect(() => this._save(this._snapshot()));
   }
 

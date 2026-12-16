@@ -1,3 +1,4 @@
+import { UnsavedWorkRegistry } from '@msk/shared/utils/service-worker';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit, ViewEncapsulation, inject, signal, DestroyRef, computed } from '@angular/core';
@@ -82,6 +83,7 @@ export class PurchasesCardDetailsComponent implements OnInit {
   readonly data = inject<MskDialogData<PurchaseInvoice | undefined>>(MAT_DIALOG_DATA);
   readonly dialogRef = inject(MatDialogRef<PurchasesCardDetailsComponent>);
   private _destroyRef = inject(DestroyRef);
+  private _unsavedWork = inject(UnsavedWorkRegistry);
   private _formBuilder = inject(FormBuilder);
   private _vendorsService = inject(VendorsService);
   private _productsService = inject(ProductsService);
@@ -129,6 +131,7 @@ export class PurchasesCardDetailsComponent implements OnInit {
    * On init
    */
   ngOnInit(): void {
+    this._unsavedWork.register(() => this.data.action() !== 'view', this._destroyRef);
     // Create the form
     this.form = this._formBuilder.group<IPurchaseForm>({
       id: this._formBuilder.control(0, Validators.required),
