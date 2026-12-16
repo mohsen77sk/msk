@@ -3,6 +3,8 @@
  * mirza/src/store/store-permissions.ts; keep both in sync.
  */
 export const STORE_PERMISSIONS = [
+  'payments.receive',
+  'payments.pay',
   'sales.create',
   'sales.view_all',
   'sales.edit',

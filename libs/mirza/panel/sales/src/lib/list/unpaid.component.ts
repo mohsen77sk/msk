@@ -1,3 +1,9 @@
+import {
+  SettlementActionsComponent,
+  SettlementHistoryButtonComponent,
+  SettlementsService,
+  settlementStatus,
+} from '@msk/mirza/panel/payment-types';
 import { CustomersService, DefaultCustomersSortData } from '@msk/mirza/panel/customers';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -26,6 +32,8 @@ import { UnpaidInvoicesResponse, UnpaidPartiesResponse, UnpaidParty } from '../u
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'relative flex min-h-0 flex-1 flex-col' },
   imports: [
+    SettlementActionsComponent,
+    SettlementHistoryButtonComponent,
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
@@ -42,6 +50,8 @@ import { UnpaidInvoicesResponse, UnpaidPartiesResponse, UnpaidParty } from '../u
   ],
 })
 export class SalesUnpaidComponent implements OnInit {
+  labels = settlementStatus;
+  private settlements = inject(SettlementsService);
   private _service = inject(SalesService);
   private _destroyRef = inject(DestroyRef);
   private _reload = new Subject<void>();
@@ -78,6 +88,7 @@ export class SalesUnpaidComponent implements OnInit {
       ),
       this._reload,
       this._service.changes$,
+      this.settlements.changes$,
     )
       .pipe(
         startWith(null),

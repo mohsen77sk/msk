@@ -1,3 +1,5 @@
+import { SettlementsService } from '@msk/mirza/panel/payment-types';
+import { StoreAccessService } from '@msk/mirza/shell/core/store';
 import { ComponentFixture } from '@angular/core/testing';
 import { DEFAULT_CURRENCY_CODE, LOCALE_ID } from '@angular/core';
 import { MAT_DATE_LOCALE } from '@angular/material/core';
@@ -33,6 +35,8 @@ describe('Sales unpaid view', () => {
     };
     TestBed.configureTestingModule({
       providers: [
+        { provide: SettlementsService, useValue: { changes$: new Subject<void>() } },
+        { provide: StoreAccessService, useValue: { can: () => false } },
         { provide: SalesService, useValue: service },
         { provide: CustomersService, useValue: {} },
       ],
@@ -146,6 +150,8 @@ describe('Sales unpaid rendered list', () => {
     await TestBed.configureTestingModule({
       imports: [SalesUnpaidComponent, MskTranslocoTestingModule({ langs: { en: {} } })],
       providers: [
+        { provide: SettlementsService, useValue: { changes$: new Subject<void>() } },
+        { provide: StoreAccessService, useValue: { can: () => false } },
         provideRouter([]),
         provideDateFnsAdapter(),
         { provide: MAT_DATE_LOCALE, useValue: faIR },
@@ -169,20 +175,20 @@ describe('Sales unpaid rendered list', () => {
     void TestBed.inject(Router).navigateByUrl('/?tab=unpaid');
     tick();
     const element = render();
-    const party = element.querySelector<HTMLButtonElement>('button.content-grid-item');
+    const party = element.querySelector<HTMLButtonElement>('.content-grid-item button');
     expect(party?.textContent).toContain('نامشخص');
-    expect(party?.textContent).toContain('21');
+    expect(party?.closest('.content-grid-item')?.textContent).toContain('21');
     expect(element.querySelectorAll('.msk-mat-card-filled')).toHaveLength(3);
     party?.click();
     render();
     expect(service.getUnpaidInvoices).toHaveBeenLastCalledWith({ page: 1, pageSize: 20, customerId: 'null' });
-    const link = element.querySelector<HTMLAnchorElement>('a.content-grid-item');
+    const link = element.querySelector<HTMLAnchorElement>('.content-grid-item a');
     expect(link?.getAttribute('href')).toBe('/card/view/7?tab=unpaid');
     expect(link?.textContent).toContain('107 - نامشخص');
-    expect(link?.textContent).toContain('300,000');
-    expect(link?.textContent).toContain('100,000');
-    expect(link?.textContent).toContain('200,000');
-    expect(link?.textContent).toContain('1405');
+    expect(link?.closest('.content-grid-item')?.textContent).toContain('300,000');
+    expect(link?.closest('.content-grid-item')?.textContent).toContain('100,000');
+    expect(link?.closest('.content-grid-item')?.textContent).toContain('200,000');
+    expect(link?.closest('.content-grid-item')?.textContent).toContain('1405');
   }));
 
   it('requests the next invoice page through the paginator without changing filter totals', fakeAsync(() => {
@@ -199,11 +205,12 @@ describe('Sales unpaid rendered list', () => {
     const element = render();
     expect(element.querySelector('section')?.getAttribute('aria-busy')).toBe('true');
     expect(element.querySelector('.skeleton-text')).not.toBeNull();
-    expect(element.querySelector('a.content-grid-item')).toBeNull();
+    expect(element.querySelector('.content-grid-item a')).toBeNull();
   }));
 
   it('renders the shared empty state without summary cards or pagination', fakeAsync(() => {
     service.getUnpaidInvoices.mockReturnValue(of(empty));
+    service.getUnpaidParties.mockReturnValue(of({ items: [], grandTotal: 0, summary: empty.summary }));
     const element = render();
     expect(element.querySelector('msk-empty-state')?.textContent).toContain('فاکتور پرداخت‌نشده‌ای یافت نشد');
     expect(element.querySelector('mat-paginator')).toBeNull();
@@ -217,6 +224,6 @@ describe('Sales unpaid rendered list', () => {
     element.querySelector<HTMLButtonElement>('[role="alert"] button')?.click();
     render();
     expect(element.querySelector('[role="alert"]')).toBeNull();
-    expect(element.querySelector('button.content-grid-item')).not.toBeNull();
+    expect(element.querySelector('.content-grid-item button')).not.toBeNull();
   }));
 });

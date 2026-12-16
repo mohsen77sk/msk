@@ -32,8 +32,9 @@
   <div class="content">
     @if (loading()) {
       <span class="sr-only" role="status">در حال دریافت اطلاعات…</span>
-      <cdk-virtual-scroll-viewport class="content-grid" [itemSize]="72" aria-hidden="true">
+      <cdk-virtual-scroll-viewport class="content-grid" [itemSize]="128" aria-hidden="true">
         <div
+          style="min-height: 128px; height: auto"
           class="content-grid-item tow-line pointer-events-none"
           *cdkVirtualFor="let placeholder of [0, 1, 2, 3, 4, 5]"
         >
@@ -70,7 +71,7 @@
         </div>
       }
 
-      @if (data.summary.invoiceCount === 0) {
+      @if (data.summary.invoiceCount === 0 && !(view() === 'parties' && parties()?.items?.length)) {
         <msk-empty-state
           class="inset-0 h-full w-full"
           role="status"
@@ -78,16 +79,18 @@
           desc="بازهٔ تاریخ یا فیلترها را تغییر دهید."
         />
       } @else if (view() === 'parties') {
-        <cdk-virtual-scroll-viewport class="content-grid" [itemSize]="72" aria-label="پرداخت‌نشده‌ها به تفکیک فروشنده">
-          <button
-            type="button"
+        <cdk-virtual-scroll-viewport class="content-grid" [itemSize]="128" aria-label="پرداخت‌نشده‌ها به تفکیک فروشنده">
+          <div
+            role="group"
+            style="min-height: 128px; height: auto"
             class="content-grid-item tow-line w-full text-start"
             *cdkVirtualFor="let row of parties()?.items"
-            (click)="selectParty(row.party)"
             matRipple
           >
             <div class="content-grid-item-content">
-              <div class="truncate">{{ row.party.name ?? 'نامشخص' }}</div>
+              <button matButton class="truncate" (click)="selectParty(row.party)">
+                {{ row.party.name ?? 'نامشخص' }}
+              </button>
               <div class="truncate">
                 <span [title]="'قدیمی‌ترین فاکتور'">{{ (row.oldestDate | mskDateTime: 'shortDate') ?? '—' }}</span>
                 <span [title]="'جدیدترین فاکتور'">{{ (row.newestDate | mskDateTime: 'shortDate') ?? '—' }}</span>
@@ -96,30 +99,50 @@
             <div class="content-grid-item-end">
               <div>{{ row.unpaidTotal | mskCurrency }}</div>
               <div>{{ row.invoiceCount }} فاکتور</div>
+              @if (row.credit) {
+                <div>بستانکار / علی‌الحساب: {{ row.credit | mskCurrency }}</div>
+              }
+              @if (row.party.id) {
+                <mz-settlement-actions
+                  [context]="{ side: 'purchase', party: row.party, amount: row.unpaidTotal }"
+                  [credit]="row.credit ?? 0"
+                />
+              }
             </div>
-          </button>
+          </div>
         </cdk-virtual-scroll-viewport>
       } @else {
-        <cdk-virtual-scroll-viewport class="content-grid" [itemSize]="72" aria-label="فاکتورهای پرداخت‌نشده">
-          <a
+        <cdk-virtual-scroll-viewport class="content-grid" [itemSize]="168" aria-label="فاکتورهای پرداخت‌نشده">
+          <div
+            style="height: 168px"
             class="content-grid-item tow-line"
             *cdkVirtualFor="let row of data.items"
-            [routerLink]="['card', 'view', row.id]"
-            queryParamsHandling="preserve"
             matRipple
           >
             <div class="content-grid-item-content">
-              <div class="truncate">{{ row.number }} - {{ row.party?.name ?? 'نامشخص' }}</div>
+              <a class="truncate" [routerLink]="['card', 'view', row.id]" queryParamsHandling="preserve"
+                >{{ row.number }} - {{ row.party?.name ?? 'نامشخص' }}</a
+              >
               <div class="truncate">
                 <span>جمع: {{ row.total | mskCurrency }}</span>
-                <span>پرداخت: {{ row.paid | mskCurrency }}</span>
+                <span>پرداخت‌شده: {{ row.paid | mskCurrency }}</span>
               </div>
             </div>
             <div class="content-grid-item-end">
-              <div [title]="'پرداخت‌نشده'">{{ row.unpaid | mskCurrency }}</div>
+              <div>مانده: {{ row.outstanding ?? row.unpaid | mskCurrency }}</div>
+              <span class="msk-mat-card-filled rounded px-2">{{ labels[row.status ?? 'unpaid'] }}</span>
               <div>{{ (row.date | mskDateTime: 'shortDate') ?? '—' }}</div>
+              <mz-settlement-actions
+                [context]="{
+                  side: 'purchase',
+                  party: row.party,
+                  invoiceId: row.id,
+                  amount: row.outstanding ?? row.unpaid,
+                }"
+              />
+              <mz-settlement-history-button [context]="{ side: 'purchase', party: row.party, invoiceId: row.id }" />
             </div>
-          </a>
+          </div>
         </cdk-virtual-scroll-viewport>
         <mat-paginator
           class="shrink-0 border-t"

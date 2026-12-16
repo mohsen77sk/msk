@@ -37,6 +37,9 @@
 </msk-dialog>
 
 <ng-template #viewTemplate let-t="t">
+  @if (data.item(); as invoice) {
+    <mz-settlement-history [context]="{ side: 'sale', party: invoice.customer ?? null, invoiceId: invoice.id }" />
+  }
   <div class="msk-group-list">
     <div class="msk-list-item subtitle">{{ t('specs') }}</div>
     <!-- Number -->

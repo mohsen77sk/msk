@@ -1,4 +1,5 @@
 import { UnsavedWorkRegistry } from '@msk/shared/utils/service-worker';
+import { SettlementHistoryComponent } from '@msk/mirza/panel/payment-types';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit, ViewEncapsulation, inject, signal, DestroyRef, computed } from '@angular/core';
@@ -52,6 +53,7 @@ import { DefaultProductsSortData, Product, ProductsService } from '@msk/mirza/pa
   templateUrl: './details.component.html',
   encapsulation: ViewEncapsulation.None,
   imports: [
+    SettlementHistoryComponent,
     NgTemplateOutlet,
     FormsModule,
     ReactiveFormsModule,

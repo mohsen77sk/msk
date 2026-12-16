@@ -15,9 +15,12 @@ export interface UnpaidInvoice {
   total: number;
   paid: number;
   unpaid: number;
+  outstanding?: number;
+  status?: 'unpaid' | 'partial' | 'paid';
   paymentTypes: { paymentTypeId: number; paymentTypeName: string; value: number }[];
 }
 export interface UnpaidPartyRow {
+  credit?: number;
   party: UnpaidParty;
   unpaidTotal: number;
   invoiceCount: number;
