@@ -1,7 +1,11 @@
-<h2 matDialogTitle *transloco="let t; prefix: 'settings'">{{ t('receipt-footer') }}</h2>
-
-<div matDialogContent>
-  <form class="flex flex-auto flex-col gap-y-2" [formRoot]="form" #formNode>
+<msk-dialog
+  *transloco="let t"
+  [title]="t('settings.receipt-footer')"
+  [hasAction]="true"
+  [primaryAction]="primaryAction"
+  [closeDisabled]="form().submitting()"
+>
+  <form msk-dialog-content class="flex flex-auto flex-col gap-y-2" [formRoot]="form" #formNode>
     <!-- Alert -->
     @if (alert()) {
       <msk-alert class="mb-4" [appearance]="'outline'" [showIcon]="false" [type]="alert()?.type ?? 'error'">
@@ -18,19 +22,15 @@
       <mat-error [mskFormFieldError]="form.receiptFooter"></mat-error>
     </mat-form-field>
   </form>
-</div>
-
-<div matDialogActions *transloco="let t">
-  <button matButton type="button" [disabled]="form().submitting()" matDialogClose="cancelled">
-    {{ t('cancel') }}
-  </button>
-  <button
-    matButton
-    type="submit"
-    [disabled]="form().submitting()"
-    [mskSpinner]="form().submitting()"
-    (click)="formNode.requestSubmit()"
-  >
-    {{ form().submitting() ? '' : t('save') }}
-  </button>
-</div>
+  <ng-template #primaryAction>
+    <button
+      matButton
+      type="button"
+      [disabled]="form().submitting()"
+      [mskSpinner]="form().submitting()"
+      (click)="formNode.requestSubmit()"
+    >
+      {{ form().submitting() ? '' : t('save') }}
+    </button>
+  </ng-template>
+</msk-dialog>

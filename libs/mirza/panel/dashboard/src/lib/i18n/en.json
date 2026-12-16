@@ -21,5 +21,6 @@
   "expenses": "Expenses",
   "purchases": "Purchases",
   "net-error": "Unable to load the report. Select the period again to retry.",
-  "net-definition": "Net = sales − expenses − purchases"
+  "net-definition": "Net = sales − expenses − purchases",
+  "loading": "Loading"
 }

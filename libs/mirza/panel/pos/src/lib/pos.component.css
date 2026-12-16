@@ -549,7 +549,15 @@ mz-pos-pay {
   border-color: var(--mat-sys-error);
 }
 
-.mz-pos-chip[aria-pressed='true'] {
+.mz-pos-addon-toggle.mat-mdc-button-base {
+  min-height: var(--mz-pos-target);
+  height: auto;
+  max-width: 100%;
+  padding-block: 8px;
+  border-radius: var(--mat-sys-corner-medium);
+}
+
+.mz-pos-addon-toggle[aria-pressed='true'] {
   border-color: transparent;
   background: var(--mat-sys-secondary-container);
   color: var(--mat-sys-on-secondary-container);

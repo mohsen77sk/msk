@@ -1,5 +1,5 @@
-<div class="m-6" *transloco="let t">
-  <div class="mb-6 flex items-start justify-between">
+<div class="min-w-0" *transloco="let t">
+  <div class="flex items-center justify-between gap-2 p-4">
     <span class="text-title-medium">{{ t('dashboard.net') }}</span>
     <button matButton="tonal" [matMenuTriggerFor]="menu">{{ t(periodLabel) }}</button>
     <mat-menu #menu="matMenu">
@@ -9,28 +9,54 @@
     </mat-menu>
   </div>
   @if (failed()) {
-    <p role="alert">{{ t('dashboard.net-error') }}</p>
+    <msk-alert class="m-4" appearance="outline" type="error">{{ t('dashboard.net-error') }}</msk-alert>
   } @else {
-    <div class="grid grid-cols-2 gap-6 sm:grid-cols-4" aria-live="polite">
-      <div>
-        <div class="text-on-surface-variant text-label-medium mb-2">{{ t('dashboard.total-sales') }}</div>
-        <div class="text-title-medium">{{ summary() ? (summary()!.totalSum | mskCurrency) : '—' }}</div>
-      </div>
-      <div>
-        <div class="text-on-surface-variant text-label-medium mb-2">{{ t('dashboard.expenses') }}</div>
-        <div class="text-title-medium">{{ summary() ? (summary()!.expenseTotalSum | mskCurrency) : '—' }}</div>
-      </div>
-      <div>
-        <div class="text-on-surface-variant text-label-medium mb-2">{{ t('dashboard.purchases') }}</div>
-        <div class="text-title-medium">{{ summary() ? (summary()!.purchaseTotalSum | mskCurrency) : '—' }}</div>
-      </div>
-      <div>
+    <div
+      class="flex snap-x items-center gap-4 overflow-x-auto border-b p-4"
+      aria-live="polite"
+      [attr.aria-busy]="!summary()"
+    >
+      <div class="msk-mat-card-filled min-w-24 shrink-0 snap-center px-4 py-3">
         <div class="text-on-surface-variant text-label-medium mb-2">{{ t('dashboard.net') }}</div>
-        <div class="text-title-large" [class.text-red-600]="(summary()?.net ?? 0) < 0">
-          {{ (summary()?.net ?? 0) < 0 ? '−' : '' }}{{ summary() ? (netMagnitude() | mskCurrency) : '—' }}
+        <div class="text-label-large" [class.text-error]="(summary()?.net ?? 0) < 0">
+          @if (summary()) {
+            {{ summary()?.net ?? 0 | mskCurrency }}
+          } @else {
+            <span class="skeleton skeleton-text skeleton-text-sm" [attr.aria-label]="t('dashboard.loading')"></span>
+          }
+        </div>
+      </div>
+      <div class="msk-mat-card-filled min-w-24 shrink-0 snap-center px-4 py-3">
+        <div class="text-on-surface-variant text-label-medium mb-2">{{ t('dashboard.total-sales') }}</div>
+        <div class="text-label-large">
+          @if (summary()) {
+            {{ summary()?.totalSum ?? 0 | mskCurrency }}
+          } @else {
+            <span class="skeleton skeleton-text skeleton-text-sm" [attr.aria-label]="t('dashboard.loading')"></span>
+          }
+        </div>
+      </div>
+      <div class="msk-mat-card-filled min-w-24 shrink-0 snap-center px-4 py-3">
+        <div class="text-on-surface-variant text-label-medium mb-2">{{ t('dashboard.expenses') }}</div>
+        <div class="text-label-large">
+          @if (summary()) {
+            {{ summary()?.expenseTotalSum ?? 0 | mskCurrency }}
+          } @else {
+            <span class="skeleton skeleton-text skeleton-text-sm" [attr.aria-label]="t('dashboard.loading')"></span>
+          }
+        </div>
+      </div>
+      <div class="msk-mat-card-filled min-w-24 shrink-0 snap-center px-4 py-3">
+        <div class="text-on-surface-variant text-label-medium mb-2">{{ t('dashboard.purchases') }}</div>
+        <div class="text-label-large">
+          @if (summary()) {
+            {{ summary()?.purchaseTotalSum ?? 0 | mskCurrency }}
+          } @else {
+            <span class="skeleton skeleton-text skeleton-text-sm" [attr.aria-label]="t('dashboard.loading')"></span>
+          }
         </div>
       </div>
     </div>
-    <p class="text-on-surface-variant text-body-small mt-4">{{ t('dashboard.net-definition') }}</p>
+    <p class="text-on-surface-variant text-body-small p-4">{{ t('dashboard.net-definition') }}</p>
   }
 </div>

@@ -14,8 +14,8 @@ import { CURRENCY_BY_CODE, MskAvailableCurrencyCodes } from '@msk/shared/constan
  *   {{ amount | mskCurrency : 'IRT' }}
  *
  * Example output:
- *   125000 | mskCurrency:'IRT'  →  "۱۲,۵۰۰ تومان"
- *   125000 | mskCurrency:'IRR'  →  "۱۲۵,۰۰۰ ریال"
+ *   125000 | mskCurrency:'IRT'  →  "12,500 تومان"
+ *   125000 | mskCurrency:'IRR'  →  "125,000 ریال"
  *
  * Notes:
  * - For IRT (Toman) values, `multiplier` is applied because Intl does not support 'IRT'
@@ -58,28 +58,24 @@ export class MskCurrencyPipe implements PipeTransform {
       maximumFractionDigits: config.fraction,
     });
 
-    let output = intl.format(normalized);
+    const parts = intl.formatToParts(normalized);
+    const currencyLabel = (label: string) =>
+      code === 'IRT' ? (this._localeId.startsWith('fa') ? 'تومان' : 'IRT') : label;
 
     if (this._localeId === 'fa-IR') {
-      const parts = intl.formatToParts(normalized);
-
       const numberPart = parts
-        .filter((p) => p.type === 'integer' || p.type === 'group' || p.type === 'decimal')
-        .map((p) => p.value)
+        .filter((part) => part.type !== 'currency' && part.type !== 'literal')
+        .map((part) => part.value)
         .join('');
-      const currencyPart = parts.find((p) => p.type === 'currency')?.value || '';
-
-      output = showCode ? `${numberPart} ${currencyPart}` : `${numberPart}`;
+      const label = currencyLabel(parts.find((part) => part.type === 'currency')?.value ?? '');
+      // Isolate the signed Latin number from the RTL currency label and surrounding text.
+      return `\u2066${numberPart}\u2069${showCode ? ` ${label}` : ''}`;
     }
 
-    // Replace IRT
-    if (code === 'IRT') {
-      output = output
-        .replace(/\s*IRR\s*$/u, ` IRT`)
-        .replace(/\s*ریال(?:\s*ایران)?\s*$/u, ` تومان`)
-        .replace(/\s*﷼\s*$/u, ` تومان`);
-    }
-
-    return output.trim();
+    return parts
+      .filter((part) => showCode || part.type !== 'literal')
+      .map((part) => (part.type === 'currency' ? (showCode ? currencyLabel(part.value) : '') : part.value))
+      .join('')
+      .trim();
   }
 }

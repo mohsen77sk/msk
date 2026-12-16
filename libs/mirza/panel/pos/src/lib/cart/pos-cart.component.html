@@ -2,7 +2,7 @@
   <!-- Counts -->
   <div class="mz-pos-cart-summary">
     <span class="text-on-surface-variant">
-      {{ t('cart-count', { lines: cart.lines().length, units: cart.unitCount() }) }}
+      {{ t('cart-count', { lines: (cart.lines().length | number), units: (cart.unitCount() | number) }) }}
     </span>
     @if (cart.lines().length) {
       <button type="button" matButton class="text-error" (click)="clear()">
@@ -29,10 +29,10 @@
             <span class="mz-pos-line-name">{{ line.name }}</span>
             <span class="mz-pos-line-total">{{ cart.lineTotal(line) | mskCurrency }}</span>
             @for (addon of line.addons; track addon.quickNoteId) {
-              <span class="mz-pos-line-notes text-primary">
-                {{ addon.label }} × {{ addon.quantity }} · +{{
-                  addon.price * addon.quantity * line.quantity | mskCurrency
-                }}
+              <span class="mz-pos-line-notes flex flex-wrap items-center gap-2">
+                <span dir="auto">{{ addon.label }}</span>
+                <span dir="ltr">× {{ addon.quantity | number }}</span>
+                <span class="border-s ps-2">{{ addon.price * addon.quantity * line.quantity | mskCurrency }}</span>
               </span>
             }
             @if (line.notes.length) {
@@ -51,7 +51,7 @@
                 [svgIcon]="line.quantity === 1 ? 'heroicons_outline:trash' : 'heroicons_outline:minus'"
               ></mat-icon>
             </button>
-            <span class="mz-pos-line-qty-value">{{ line.quantity }}</span>
+            <span class="mz-pos-line-qty-value">{{ line.quantity | number }}</span>
             <button
               type="button"
               matIconButton
@@ -67,18 +67,12 @@
         @if (selected) {
           <div class="mz-pos-chips">
             @for (note of chips(line); track $index) {
-              <button
-                type="button"
-                class="mz-pos-chip"
-                matRipple
-                [attr.aria-pressed]="hasChip(line, note)"
-                (click)="toggleChip(line, note)"
-              >
-                {{ note.label }}
-                @if (note.price > 0) {
-                  <span>+{{ note.price | mskCurrency }}</span>
-                }
-              </button>
+              <mz-pos-addon-toggle
+                [label]="note.label"
+                [price]="note.price"
+                [selected]="hasChip(line, note)"
+                (toggled)="toggleChip(line, note)"
+              />
             }
             <!-- Free text: joins the same note set, so identical lines still merge -->
             @if (otherNoteLineId() === line.id) {

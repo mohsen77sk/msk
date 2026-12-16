@@ -1,6 +1,6 @@
 import { Component, AfterViewInit, ViewEncapsulation, inject, signal } from '@angular/core';
 import { FormRoot, FormField, form, maxLength, FieldTree, disabled } from '@angular/forms/signals';
-import { MatIconModule } from '@angular/material/icon';
+import { MskDialogComponent } from '@msk/shared/ui/dialog';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -20,7 +20,7 @@ import { firstValueFrom } from 'rxjs';
   imports: [
     FormRoot,
     FormField,
-    MatIconModule,
+    MskDialogComponent,
     MatInputModule,
     MatButtonModule,
     MatFormFieldModule,

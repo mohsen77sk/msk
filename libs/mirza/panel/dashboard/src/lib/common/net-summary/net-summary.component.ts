@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MAT_DATE_LOCALE } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { MskAlertComponent } from '@msk/shared/ui/alert';
 import { MskCurrencyPipe } from '@msk/shared/pipes/currency';
 import { DateRangeFactory, MskDateRangeKey } from '@msk/shared/utils/datetime';
 import { Locale } from 'date-fns';
@@ -16,7 +17,7 @@ import { DashboardReport } from '../../dashboard.types';
   selector: 'mz-net-summary',
   templateUrl: './net-summary.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatMenuModule, TranslocoDirective, MskCurrencyPipe],
+  imports: [MatButtonModule, MatMenuModule, TranslocoDirective, MskCurrencyPipe, MskAlertComponent],
 })
 export class DashboardNetSummaryComponent implements OnInit {
   private readonly _service = inject(DashboardService);
@@ -32,8 +33,6 @@ export class DashboardNetSummaryComponent implements OnInit {
   ] as const;
   readonly summary = signal<DashboardReport | undefined>(undefined);
   readonly failed = signal(false);
-  // The shared Persian currency formatter omits minus signs; render the sign explicitly.
-  readonly netMagnitude = computed(() => Math.abs(this.summary()?.net ?? 0));
 
   get periodLabel(): string {
     return this.periods.find((period) => period.key === this.dateRange.value.key)!.label;

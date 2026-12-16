@@ -39,7 +39,7 @@ describe('Dashboard net period', () => {
     const today = DateRangeFactory.fromKey('today', faIR);
     expect(service.getDashboardReport).toHaveBeenCalledWith(today.startDate, today.endDate);
     expect(fixture.componentInstance.summary()).toEqual(report);
-    expect(fixture.componentInstance.netMagnitude()).toBe(150);
+    expect(fixture.componentInstance.summary()?.net).toBe(-150);
   });
 
   it('cancels stale period responses and clears the old totals while loading', () => {
@@ -85,6 +85,6 @@ describe('Dashboard net display', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const element: HTMLElement = fixture.nativeElement;
-    expect(element.querySelector('.text-red-600')?.textContent).toContain('−150');
+    expect(element.querySelector('.text-error')?.textContent).toContain('−150');
   });
 });

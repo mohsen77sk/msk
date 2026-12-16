@@ -36,9 +36,6 @@
           <div class="content-grid-item-content" [class.opacity-60]="!quickNote.isActive">
             <div class="truncate">
               {{ quickNote.label }}
-              @if (quickNote.price > 0) {
-                <span class="text-primary">+{{ quickNote.price | mskCurrency }}</span>
-              }
             </div>
             <div>
               @if (scopeNames(quickNote).length) {
@@ -46,10 +43,13 @@
               } @else {
                 <span>{{ t('details.allProducts') }}</span>
               }
-              @if (!quickNote.isActive) {
-                <span class="text-error">{{ t('list.inactive') }}</span>
-              }
             </div>
+          </div>
+          <div class="content-grid-item-end">
+            @if (quickNote.price > 0) {
+              <div class="truncate">{{ quickNote.price | mskCurrency }}</div>
+            }
+            <msk-state-chip [checked]="quickNote.isActive" />
           </div>
         </div>
       }
