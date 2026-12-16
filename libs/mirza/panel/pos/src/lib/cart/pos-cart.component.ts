@@ -1,3 +1,5 @@
+import { DecimalPipe } from '@angular/common';
+import { PosAddonToggleComponent } from './pos-addon-toggle.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -28,7 +30,15 @@ import { PosCartLine } from '../pos.types';
   templateUrl: './pos-cart.component.html',
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIconModule, MatButtonModule, MatRippleModule, TranslocoDirective, MskCurrencyPipe],
+  imports: [
+    DecimalPipe,
+    PosAddonToggleComponent,
+    MatIconModule,
+    MatButtonModule,
+    MatRippleModule,
+    TranslocoDirective,
+    MskCurrencyPipe,
+  ],
 })
 export class PosCartComponent {
   private _translocoService = inject(TranslocoService);

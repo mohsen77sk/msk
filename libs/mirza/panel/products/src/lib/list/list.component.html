@@ -2,13 +2,25 @@
   <!-- Header -->
   <div class="header" [formGroup]="filterForm" *transloco="let t">
     <div class="search-container">
-      <div class="msk-mat-search-bar">
+      <div class="msk-mat-search-bar min-w-0!">
         <mat-icon>search</mat-icon>
-        <input [formControl]="search" autocomplete="off" [placeholder]="t('products.search')" />
+        <input class="min-w-0" [formControl]="search" autocomplete="off" [placeholder]="t('products.search')" />
       </div>
       <msk-sort-menu [sortData]="sortData" [sortItems]="sortItems" />
+      <button
+        *mzStoreCan="'products.manage'"
+        matIconButton
+        [matMenuTriggerFor]="actions"
+        [attr.aria-label]="t('products.more-actions')"
+      >
+        <mat-icon>more_vert</mat-icon>
+      </button>
+      <mat-menu #actions="matMenu">
+        <button *mzStoreCan="'products.manage'" mat-menu-item (click)="openImport()">
+          {{ t('products.import-excel') }}
+        </button>
+      </mat-menu>
     </div>
-    <button *mzStoreCan="'products.manage'" mat-stroked-button (click)="openImport()">ورود از اکسل</button>
     <div class="filter-container">
       <msk-filter-menu
         [label]="t('products.details.category')"

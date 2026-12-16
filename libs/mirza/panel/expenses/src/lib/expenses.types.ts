@@ -41,3 +41,14 @@ export interface ICreateExpense {
   categoryName?: string;
   date?: string;
 }
+
+export interface ExpenseSummary {
+  totalAmount: number;
+  count: number;
+  categories: {
+    categoryId: number | null;
+    categoryName: string | null;
+    totalAmount: number;
+    count: number;
+  }[];
+}

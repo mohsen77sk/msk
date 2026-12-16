@@ -11,7 +11,8 @@
     "allProducts": "All products",
     "categoriesHint": "Empty means it is shown for all products.",
     "price": "Add-on price (optional)",
-    "priceHint": "Zero or empty means a free text note."
+    "priceHint": "Zero or empty means a free text note.",
+    "edit-action": "Edit"
   },
   "list": {
     "inactive": "Inactive",

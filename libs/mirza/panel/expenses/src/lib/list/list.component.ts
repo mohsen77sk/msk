@@ -1,7 +1,11 @@
-import { Component, DestroyRef, OnInit, ViewEncapsulation, inject, viewChild } from '@angular/core';
+import { Component, DestroyRef, OnInit, ViewEncapsulation, inject, signal, viewChild } from '@angular/core';
+import { map, startWith, tap } from 'rxjs';
+import { MskDateRange } from '@msk/shared/utils/datetime';
+import { MskFilterDateComponent } from '@msk/shared/ui/filter-date';
+import { MskFilterMenuComponent } from '@msk/shared/ui/filter-menu';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ScrollingModule, CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
@@ -14,9 +18,9 @@ import { MskCurrencyPipe } from '@msk/shared/pipes/currency';
 import { MskDateTimePipe } from '@msk/shared/pipes/date-time';
 import { MskEmptyStateComponent } from '@msk/shared/ui/empty-state';
 import { MskSortMenuComponent, SortMenuItem } from '@msk/shared/ui/sort-menu';
-import { MskDataSource, MskSort } from '@msk/shared/data-access';
+import { MskDataSource, MskLookupItem, MskSort } from '@msk/shared/data-access';
 import { MskFabExtendedCollapseDirective } from '@msk/shared/directives/fab-extended-collapse';
-import { DefaultExpenseSortData, Expense } from '../expenses.types';
+import { DefaultExpenseCategorySortData, DefaultExpenseSortData, Expense, ExpenseSummary } from '../expenses.types';
 import { ExpensesService } from '../expenses.service';
 
 @Component({
@@ -24,6 +28,8 @@ import { ExpensesService } from '../expenses.service';
   templateUrl: './list.component.html',
   encapsulation: ViewEncapsulation.None,
   imports: [
+    MskFilterDateComponent,
+    MskFilterMenuComponent,
     FormsModule,
     ReactiveFormsModule,
     RouterLink,
@@ -50,6 +56,25 @@ export class ExpensesListComponent implements OnInit {
   private _viewport = viewChild.required(CdkVirtualScrollViewport);
 
   dataSource!: MskDataSource<Expense>;
+  summary = signal<ExpenseSummary | undefined>(undefined);
+  filterForm = new FormGroup({
+    dateRange: new FormControl<MskDateRange | null>(null),
+    categoryId: new FormControl<number | null>(null),
+  });
+  categoryLookupDS = new MskDataSource<MskLookupItem>(
+    (params) =>
+      this._expensesService.getExpenseCategories(params).pipe(
+        map((response) => ({
+          ...response,
+          items: response.items.map((category) => ({
+            id: category.id,
+            code: String(category.id),
+            name: category.name,
+          })),
+        })),
+      ),
+    new MskSort(DefaultExpenseCategorySortData),
+  );
 
   sortItems: SortMenuItem[] = [
     { key: 'date', label: 'expenses.sort.date' },
@@ -73,25 +98,20 @@ export class ExpensesListComponent implements OnInit {
    */
   ngOnInit(): void {
     this.dataSource = new MskDataSource<Expense>(
-      (params) => this._expensesService.getExpenses(params),
+      (params) => {
+        this.summary.set(undefined);
+        return this._expensesService.getExpenses(params).pipe(tap((response) => this.summary.set(response.data)));
+      },
       this.sortData,
       this.search.valueChanges,
+      this.filterForm.valueChanges.pipe(startWith(this.filterForm.value)),
     );
 
     // Subscribe to expense changes and update the data source accordingly
     this._expensesService.changes$.pipe(takeUntilDestroyed(this._destroyRef)).subscribe((evt) => {
-      switch (evt.type) {
-        case 'create':
-          this.dataSource.refresh();
-          this._viewport().scrollToIndex(0, 'auto');
-          break;
-        case 'update':
-          this.dataSource.updateWhere((e) => e.id === evt.item.id, evt.item);
-          break;
-        case 'delete':
-          this.dataSource.removeWhere((e) => e.id === evt.id);
-          break;
-      }
+      // Re-fetch rows and totals together: an edit may move a row outside the active filters.
+      this.dataSource.refresh();
+      if (evt.type === 'create') this._viewport().scrollToIndex(0, 'auto');
     });
   }
 }

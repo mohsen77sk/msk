@@ -47,6 +47,7 @@ export class MskDialogComponent implements OnInit {
   isLoading = input<boolean>(false);
   hasDrag = input<boolean>(false);
   hasAction = input<boolean>(false);
+  closeDisabled = input<boolean>(false);
   primaryAction = input<TemplateRef<HTMLElement>>();
   trailing = input<TemplateRef<HTMLElement>>();
 

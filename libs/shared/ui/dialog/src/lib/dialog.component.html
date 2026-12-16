@@ -50,13 +50,20 @@
 }
 
 <ng-template #closeIconButton>
-  <button matIconButton [class.me-1]="isFullScreen()" matDialogClose="cancelled">
+  <button
+    matIconButton
+    [class.me-1]="isFullScreen()"
+    matDialogClose="cancelled"
+    *transloco="let t"
+    [aria-label]="t('close')"
+    [disabled]="closeDisabled()"
+  >
     <mat-icon class="text-current">close</mat-icon>
   </button>
 </ng-template>
 
 <ng-template #closeActionButton>
-  <button matButton matDialogClose="cancelled" *transloco="let t">
+  <button matButton matDialogClose="cancelled" *transloco="let t" [disabled]="closeDisabled()">
     {{ t('cancel') }}
   </button>
 </ng-template>

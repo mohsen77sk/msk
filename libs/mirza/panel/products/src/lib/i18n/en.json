@@ -51,5 +51,7 @@
     "all": "All",
     "sale": "Sellable",
     "purchase": "Purchasable"
-  }
+  },
+  "more-actions": "More actions",
+  "import-excel": "Import from Excel"
 }

@@ -1,3 +1,4 @@
+import { MskStateChipComponent } from '@msk/shared/ui/state-chip';
 import { MskCurrencyPipe } from '@msk/shared/pipes/currency';
 import { Component, DestroyRef, OnInit, ViewEncapsulation, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
@@ -22,6 +23,7 @@ import { QuickNotesService } from '../quick-notes.service';
   encapsulation: ViewEncapsulation.None,
   imports: [
     MskCurrencyPipe,
+    MskStateChipComponent,
     RouterLink,
     RouterOutlet,
     DragDropModule,
