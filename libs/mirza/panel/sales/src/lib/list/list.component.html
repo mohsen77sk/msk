@@ -1,14 +1,24 @@
 <div class="page-layout grid-scroll">
   <!-- Header -->
   <div class="header" [formGroup]="filterForm" *transloco="let t">
-    <div class="search-container">
+    <div>
+      <mat-button-toggle-group
+        aria-label="وضعیت پرداخت"
+        [value]="unpaidTab() ? 'unpaid' : 'all'"
+        (change)="setTab($event.value)"
+      >
+        <mat-button-toggle value="all">همه</mat-button-toggle>
+        <mat-button-toggle value="unpaid">پرداخت‌نشده</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+    <div class="search-container" [style.display]="unpaidTab() ? 'none' : null">
       <div class="msk-mat-search-bar">
         <mat-icon>search</mat-icon>
         <input [formControl]="search" autocomplete="off" [placeholder]="t('sales.search')" />
       </div>
       <msk-sort-menu [sortData]="sortData" [sortItems]="sortItems" />
     </div>
-    <div class="filter-container">
+    <div class="filter-container" [style.display]="unpaidTab() ? 'none' : null">
       <msk-filter-date [label]="t('sales.details.date')" formControlName="dateRange"></msk-filter-date>
       <msk-filter-menu
         [label]="t('sales.details.customer')"
@@ -28,27 +38,32 @@
     </div>
   </div>
 
+  @if (unpaidTab()) {
+    <mz-sales-unpaid />
+  }
+
   <!-- Main -->
-  <div class="content">
-    <!-- Summery -->
-    @if (dataSource.length > 0) {
-      <div class="flex snap-x items-center gap-4 overflow-x-auto border-b p-4" *transloco="let t">
-        <div class="msk-mat-card-filled min-w-24 shrink-0 snap-center px-4 py-3">
-          <div class="text-on-surface-variant text-label-medium mb-2">{{ t('sum') }}</div>
-          <div class="text-label-large">
-            {{ dataSummery()?.totalSum ?? 0 | mskCurrency }}
-          </div>
-        </div>
-        @for (item of dataSummery()?.paymentTypes; track item.paymentTypeId) {
-          <div class="msk-mat-card-filled min-w-24 shrink-0 snap-center px-4 py-3">
-            <div class="text-on-surface-variant text-label-medium mb-2">
-              {{ item.paymentTypeName }}
-            </div>
-            <div class="text-label-large">{{ item.value | mskCurrency }}</div>
-          </div>
-        }
+  <div class="content" [style.display]="unpaidTab() ? 'none' : null">
+    <div class="flex snap-x items-center gap-4 overflow-x-auto border-b p-4">
+      <div class="msk-mat-card-filled min-w-24 shrink-0 snap-center px-4 py-3">
+        <div class="text-on-surface-variant text-label-medium mb-2">جمع فاکتورها</div>
+        <div class="text-label-large">{{ dataSummery()?.invoiceTotal ?? 0 | mskCurrency }}</div>
       </div>
-    }
+      <div class="msk-mat-card-filled min-w-24 shrink-0 snap-center px-4 py-3">
+        <div class="text-on-surface-variant text-label-medium mb-2">پرداخت‌شده</div>
+        <div class="text-label-large">{{ dataSummery()?.paidTotal ?? 0 | mskCurrency }}</div>
+      </div>
+      <div class="msk-mat-card-filled min-w-24 shrink-0 snap-center px-4 py-3">
+        <div class="text-on-surface-variant text-label-medium mb-2">پرداخت‌نشده</div>
+        <div class="text-label-large">{{ dataSummery()?.unpaidTotal ?? 0 | mskCurrency }}</div>
+      </div>
+      @if ((dataSummery()?.giftTotal ?? 0) > 0) {
+        <div class="msk-mat-card-filled min-w-24 shrink-0 snap-center px-4 py-3">
+          <div class="text-on-surface-variant text-label-medium mb-2">هدیه</div>
+          <div class="text-label-large">{{ dataSummery()?.giftTotal ?? 0 | mskCurrency }}</div>
+        </div>
+      }
+    </div>
 
     <!-- List -->
     <cdk-virtual-scroll-viewport class="content-grid" #gridContent [itemSize]="72">

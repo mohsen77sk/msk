@@ -1,5 +1,17 @@
-import { Component, DestroyRef, OnInit, ViewEncapsulation, inject, signal, viewChild } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { PurchasesUnpaidComponent } from './unpaid.component';
+import {
+  Component,
+  DestroyRef,
+  Injector,
+  OnInit,
+  afterNextRender,
+  ViewEncapsulation,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { ActivatedRoute, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { startWith, tap } from 'rxjs';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -19,7 +31,7 @@ import { MskFilterMenuComponent } from '@msk/shared/ui/filter-menu';
 import { MskSortMenuComponent, SortMenuItem } from '@msk/shared/ui/sort-menu';
 import { MskFabExtendedCollapseDirective } from '@msk/shared/directives/fab-extended-collapse';
 import { DateRangeFactory, MskDateRange } from '@msk/shared/utils/datetime';
-import { MskDataSource, MskLookupItem, MskSort } from '@msk/shared/data-access';
+import { MskDataSource, MskLookupItem, MskPagingRequest, MskSort } from '@msk/shared/data-access';
 import { PurchaseInvoice, DefaultPurchasesSortData, IPurchaseInvoiceSummery } from '../purchases.types';
 import { PurchasesService } from '../purchases.service';
 import { DefaultPaymentTypeSortData, PaymentTypesService } from '@msk/mirza/panel/payment-types';
@@ -32,6 +44,8 @@ import { Locale } from 'date-fns';
   templateUrl: './list.component.html',
   encapsulation: ViewEncapsulation.None,
   imports: [
+    MatButtonToggleModule,
+    PurchasesUnpaidComponent,
     FormsModule,
     ReactiveFormsModule,
     RouterLink,
@@ -62,8 +76,23 @@ export class PurchasesListComponent implements OnInit {
   private _viewport = viewChild.required(CdkVirtualScrollViewport);
   private _matDateLocale = inject(MAT_DATE_LOCALE) as Locale;
 
+  private _injector = inject(Injector);
+  private _route = inject(ActivatedRoute);
+  private _router = inject(Router);
+  unpaidTab = signal(false);
+
+  setTab(tab: string): void {
+    void this._router.navigate([], {
+      relativeTo: this._route,
+      queryParams: { tab: tab === 'unpaid' ? 'unpaid' : null },
+      queryParamsHandling: 'merge',
+    });
+  }
+
   dataSource!: MskDataSource<PurchaseInvoice>;
   dataSummery = signal<IPurchaseInvoiceSummery | undefined>(undefined);
+
+  private _summaryParams?: MskPagingRequest;
 
   sortItems: SortMenuItem[] = [
     { key: 'number', label: 'purchases.sort.number' },
@@ -94,8 +123,17 @@ export class PurchasesListComponent implements OnInit {
    * On init
    */
   ngOnInit(): void {
+    this._route.queryParamMap.pipe(takeUntilDestroyed(this._destroyRef)).subscribe((params) => {
+      this.unpaidTab.set(params.get('tab') === 'unpaid');
+      if (!this.unpaidTab()) {
+        afterNextRender(() => this._viewport().checkViewportSize(), { injector: this._injector });
+      }
+    });
     this.dataSource = new MskDataSource<PurchaseInvoice>(
-      (params) => this._purchasesService.getPurchaseInvoices(params).pipe(tap((res) => this.dataSummery.set(res.data))),
+      (params) => {
+        this._summaryParams = params;
+        return this._purchasesService.getPurchaseInvoices(params).pipe(tap((res) => this.dataSummery.set(res.data)));
+      },
       this.sortData,
       this.search.valueChanges,
       this.filterForm.valueChanges.pipe(startWith(this.filterForm.value)),
@@ -110,9 +148,11 @@ export class PurchasesListComponent implements OnInit {
           break;
         case 'update':
           this.dataSource.updateWhere((p) => p.id === evt.item.id, evt.item);
+          this._reloadSummary();
           break;
         case 'delete':
           this.dataSource.removeWhere((p) => p.id === evt.id);
+          this._reloadSummary();
           break;
       }
     });
@@ -132,5 +172,12 @@ export class PurchasesListComponent implements OnInit {
       (params) => this._paymentTypeService.getLookupPaymentTypes(params),
       new MskSort(DefaultPaymentTypeSortData),
     );
+  }
+  private _reloadSummary(): void {
+    if (!this._summaryParams) return;
+    this._purchasesService
+      .getPurchaseInvoices(this._summaryParams)
+      .pipe(takeUntilDestroyed(this._destroyRef))
+      .subscribe((res) => this.dataSummery.set(res.data));
   }
 }

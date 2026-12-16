@@ -34,6 +34,7 @@ export class PurchasesCardComponent implements OnInit {
         // Go back to list page
         this._router.navigate([this._activatedRoute.snapshot.url.map(() => '../').join('')], {
           relativeTo: this._activatedRoute,
+          queryParamsHandling: 'preserve',
         });
       });
   }

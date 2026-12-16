@@ -1,5 +1,17 @@
-import { Component, DestroyRef, OnInit, ViewEncapsulation, inject, signal, viewChild } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { SalesUnpaidComponent } from './unpaid.component';
+import {
+  Component,
+  DestroyRef,
+  Injector,
+  OnInit,
+  afterNextRender,
+  ViewEncapsulation,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { ActivatedRoute, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { startWith, tap } from 'rxjs';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -33,6 +45,8 @@ import { StoreCanDirective } from '@msk/mirza/shell/core/store';
   templateUrl: './list.component.html',
   encapsulation: ViewEncapsulation.None,
   imports: [
+    MatButtonToggleModule,
+    SalesUnpaidComponent,
     StoreCanDirective,
     FormsModule,
     ReactiveFormsModule,
@@ -63,6 +77,19 @@ export class SalesListComponent implements OnInit {
   private _paymentTypeService = inject(PaymentTypesService);
   private _viewport = viewChild.required(CdkVirtualScrollViewport);
   private _matDateLocale = inject(MAT_DATE_LOCALE) as Locale;
+
+  private _injector = inject(Injector);
+  private _route = inject(ActivatedRoute);
+  private _router = inject(Router);
+  unpaidTab = signal(false);
+
+  setTab(tab: string): void {
+    void this._router.navigate([], {
+      relativeTo: this._route,
+      queryParams: { tab: tab === 'unpaid' ? 'unpaid' : null },
+      queryParamsHandling: 'merge',
+    });
+  }
 
   dataSource!: MskDataSource<SaleInvoice>;
   dataSummery = signal<ISaleInvoiceSummery | undefined>(undefined);
@@ -98,6 +125,12 @@ export class SalesListComponent implements OnInit {
    * On init
    */
   ngOnInit(): void {
+    this._route.queryParamMap.pipe(takeUntilDestroyed(this._destroyRef)).subscribe((params) => {
+      this.unpaidTab.set(params.get('tab') === 'unpaid');
+      if (!this.unpaidTab()) {
+        afterNextRender(() => this._viewport().checkViewportSize(), { injector: this._injector });
+      }
+    });
     this.dataSource = new MskDataSource<SaleInvoice>(
       (params) => {
         this._summaryParams = params;
