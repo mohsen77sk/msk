@@ -5,8 +5,10 @@ import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
+import { ScrollingModule } from '@angular/cdk/scrolling';
+import { MatIconModule } from '@angular/material/icon';
+import { MatRippleModule } from '@angular/material/core';
+import { MskEmptyStateComponent } from '@msk/shared/ui/empty-state';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { Subject, catchError, debounceTime, forkJoin, merge, of, startWith, switchMap, tap } from 'rxjs';
 import { MskCurrencyPipe } from '@msk/shared/pipes/currency';
@@ -22,14 +24,16 @@ import { UnpaidInvoicesResponse, UnpaidPartiesResponse, UnpaidParty } from '../u
   selector: 'mz-sales-unpaid',
   templateUrl: './unpaid.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex min-h-0 flex-1 flex-col overflow-auto' },
+  host: { class: 'relative flex min-h-0 flex-1 flex-col' },
   imports: [
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
     MatButtonToggleModule,
-    MatFormFieldModule,
-    MatInputModule,
+    ScrollingModule,
+    MatIconModule,
+    MatRippleModule,
+    MskEmptyStateComponent,
     MatPaginatorModule,
     MskCurrencyPipe,
     MskDateTimePipe,

@@ -149,10 +149,6 @@ export interface ISaleItemForm {
 
 export interface ISaleInvoiceSummery {
   totalSum: number;
-  invoiceTotal: number;
-  paidTotal: number;
-  unpaidTotal: number;
-  giftTotal: number;
   paymentTypes: {
     paymentTypeId?: number;
     paymentTypeName?: string;

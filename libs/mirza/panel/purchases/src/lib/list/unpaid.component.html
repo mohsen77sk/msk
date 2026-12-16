@@ -1,120 +1,136 @@
-<section class="flex flex-col gap-4 p-4" dir="rtl" aria-label="فاکتورهای پرداخت‌نشده" [attr.aria-busy]="loading()">
-  <div class="flex flex-wrap items-center gap-3" [formGroup]="filters">
-    <mat-form-field subscriptSizing="dynamic">
-      <mat-label>جستجوی فاکتور یا تأمین‌کننده</mat-label>
-      <input matInput formControlName="search" autocomplete="off" />
-    </mat-form-field>
-    <msk-filter-date label="بازهٔ تاریخ (همهٔ زمان‌ها)" formControlName="dateRange" />
-    <msk-filter-menu label="تأمین‌کننده" formControlName="partyId" [datasource]="partyLookupDS" />
-    @if (selectedParty(); as party) {
-      <button matButton (click)="clearParty()">{{ party.name ?? 'نامشخص' }} × حذف فیلتر</button>
-    }
-  </div>
-  <mat-button-toggle-group aria-label="نمایش پرداخت‌نشده‌ها" [value]="view()" (change)="view.set($event.value)">
-    <mat-button-toggle value="parties">به تفکیک شخص</mat-button-toggle>
-    <mat-button-toggle value="invoices">فاکتورها</mat-button-toggle>
-  </mat-button-toggle-group>
-  @if (loading()) {
-    <p role="status">در حال دریافت اطلاعات…</p>
-  } @else if (error()) {
-    <div role="alert">دریافت اطلاعات ناموفق بود. <button matButton (click)="retry()">تلاش دوباره</button></div>
-  } @else if (invoices(); as data) {
-    <div class="flex flex-wrap gap-4">
-      <div class="msk-mat-card-filled px-4 py-3">
-        <div>جمع پرداخت‌نشده</div>
-        <strong>{{ data.summary.unpaidTotal | mskCurrency }}</strong>
-      </div>
-      <div class="msk-mat-card-filled px-4 py-3">
-        <div>تعداد فاکتور</div>
-        <strong>{{ data.summary.invoiceCount }}</strong>
-      </div>
-      <div class="msk-mat-card-filled px-4 py-3">
-        <div>تعداد تأمین‌کننده</div>
-        <strong>{{ data.summary.partyCount }}</strong>
+<section class="page-layout grid-scroll" aria-label="فاکتورهای پرداخت‌نشده" [attr.aria-busy]="loading()">
+  <div class="header" [formGroup]="filters">
+    <div class="search-container">
+      <div class="msk-mat-search-bar">
+        <mat-icon>search</mat-icon>
+        <input
+          formControlName="search"
+          autocomplete="off"
+          placeholder="جستجوی فاکتور یا فروشنده"
+          aria-label="جستجوی فاکتور یا فروشنده"
+        />
       </div>
     </div>
-    @if (data.summary.invoiceCount === 0) {
-      <p role="status">فاکتور پرداخت‌نشده‌ای یافت نشد.</p>
-    } @else if (view() === 'parties') {
-      <div class="overflow-x-auto">
-        <table class="w-full text-start whitespace-nowrap">
-          <caption class="sr-only">
-            پرداخت‌نشده‌ها به تفکیک تأمین‌کننده
-          </caption>
-          <thead>
-            <tr>
-              <th class="p-3 text-start">تأمین‌کننده</th>
-              <th class="p-3">پرداخت‌نشده</th>
-              <th class="p-3">تعداد فاکتور</th>
-              <th class="p-3">قدیمی‌ترین</th>
-              <th class="p-3">جدیدترین</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of parties()?.items; track row.party.id) {
-              <tr class="border-b">
-                <td class="p-3">
-                  <button matButton (click)="selectParty(row.party)">{{ row.party.name ?? 'نامشخص' }}</button>
-                </td>
-                <td class="p-3 text-center">{{ row.unpaidTotal | mskCurrency }}</td>
-                <td class="p-3 text-center">{{ row.invoiceCount }}</td>
-                <td class="p-3 text-center">{{ (row.oldestDate | mskDateTime: 'shortDate') ?? '—' }}</td>
-                <td class="p-3 text-center">{{ (row.newestDate | mskDateTime: 'shortDate') ?? '—' }}</td>
-              </tr>
-            }
-          </tbody>
-          <tfoot>
-            <tr>
-              <th class="p-3 text-start">جمع کل</th>
-              <td class="p-3 text-center" colspan="4">{{ parties()?.grandTotal ?? 0 | mskCurrency }}</td>
-            </tr>
-          </tfoot>
-        </table>
+    <div class="filter-container">
+      <msk-filter-date label="بازهٔ تاریخ (همهٔ زمان‌ها)" formControlName="dateRange" />
+      <msk-filter-menu label="فروشنده" formControlName="partyId" [datasource]="partyLookupDS" />
+      @if (selectedParty(); as party) {
+        <button matButton (click)="clearParty()" [attr.aria-label]="'حذف فیلتر ' + (party.name ?? 'نامشخص')">
+          <mat-icon>close</mat-icon>
+          {{ party.name ?? 'نامشخص' }}
+        </button>
+      }
+    </div>
+    <div>
+      <mat-button-toggle-group aria-label="نمایش پرداخت‌نشده‌ها" [value]="view()" (change)="view.set($event.value)">
+        <mat-button-toggle value="parties">به تفکیک شخص</mat-button-toggle>
+        <mat-button-toggle value="invoices">فاکتورها</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+  </div>
+
+  <div class="content">
+    @if (loading()) {
+      <span class="sr-only" role="status">در حال دریافت اطلاعات…</span>
+      <cdk-virtual-scroll-viewport class="content-grid" [itemSize]="72" aria-hidden="true">
+        <div
+          class="content-grid-item tow-line pointer-events-none"
+          *cdkVirtualFor="let placeholder of [0, 1, 2, 3, 4, 5]"
+        >
+          <div class="content-grid-item-content">
+            <div class="skeleton skeleton-text skeleton-text-lg"></div>
+            <div class="skeleton skeleton-text skeleton-text-sm"></div>
+          </div>
+        </div>
+      </cdk-virtual-scroll-viewport>
+    } @else if (error()) {
+      <div class="flex h-full flex-col items-center justify-center" role="alert">
+        <msk-empty-state
+          icon="cloud_off"
+          title="دریافت اطلاعات ناموفق بود"
+          desc="برای دریافت دوبارهٔ اطلاعات تلاش کنید."
+        />
+        <button matButton (click)="retry()"><mat-icon>refresh</mat-icon>تلاش دوباره</button>
       </div>
-    } @else {
-      <div class="overflow-x-auto">
-        <table class="w-full text-start whitespace-nowrap">
-          <caption class="sr-only">
-            فاکتورهای پرداخت‌نشده
-          </caption>
-          <thead>
-            <tr>
-              <th class="p-3">شماره</th>
-              <th class="p-3">تاریخ</th>
-              <th class="p-3">تأمین‌کننده</th>
-              <th class="p-3">جمع فاکتور</th>
-              <th class="p-3">پرداخت‌شده</th>
-              <th class="p-3">پرداخت‌نشده</th>
-              <th class="p-3">عملیات</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of data.items; track row.id) {
-              <tr class="border-b">
-                <td class="p-3 text-center">{{ row.number }}</td>
-                <td class="p-3 text-center">{{ (row.date | mskDateTime: 'shortDate') ?? '—' }}</td>
-                <td class="p-3">{{ row.party?.name ?? 'نامشخص' }}</td>
-                <td class="p-3 text-center">{{ row.total | mskCurrency }}</td>
-                <td class="p-3 text-center">{{ row.paid | mskCurrency }}</td>
-                <td class="p-3 text-center">{{ row.unpaid | mskCurrency }}</td>
-                <td class="p-3">
-                  <a matButton [routerLink]="['card', 'view', row.id]" queryParamsHandling="preserve"
-                    >باز کردن فاکتور</a
-                  >
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-      <mat-paginator
-        aria-label="صفحه‌بندی فاکتورها"
-        [length]="data.total"
-        [pageIndex]="pageIndex"
-        [pageSize]="pageSize"
-        [pageSizeOptions]="[10, 20, 50]"
-        (page)="changePage($event)"
-      />
+    } @else if (invoices(); as data) {
+      @if (data.summary.invoiceCount > 0) {
+        <div class="flex snap-x items-center gap-4 overflow-x-auto border-b p-4" aria-live="polite">
+          <div class="msk-mat-card-filled min-w-24 shrink-0 snap-center px-4 py-3">
+            <div class="text-on-surface-variant text-label-medium mb-2">جمع پرداخت‌نشده</div>
+            <div class="text-label-large">{{ data.summary.unpaidTotal | mskCurrency }}</div>
+          </div>
+          <div class="msk-mat-card-filled min-w-24 shrink-0 snap-center px-4 py-3">
+            <div class="text-on-surface-variant text-label-medium mb-2">تعداد فاکتور</div>
+            <div class="text-label-large">{{ data.summary.invoiceCount }}</div>
+          </div>
+          <div class="msk-mat-card-filled min-w-24 shrink-0 snap-center px-4 py-3">
+            <div class="text-on-surface-variant text-label-medium mb-2">تعداد فروشنده</div>
+            <div class="text-label-large">{{ data.summary.partyCount }}</div>
+          </div>
+        </div>
+      }
+
+      @if (data.summary.invoiceCount === 0) {
+        <msk-empty-state
+          class="inset-0 h-full w-full"
+          role="status"
+          title="فاکتور پرداخت‌نشده‌ای یافت نشد"
+          desc="بازهٔ تاریخ یا فیلترها را تغییر دهید."
+        />
+      } @else if (view() === 'parties') {
+        <cdk-virtual-scroll-viewport class="content-grid" [itemSize]="72" aria-label="پرداخت‌نشده‌ها به تفکیک فروشنده">
+          <button
+            type="button"
+            class="content-grid-item tow-line w-full text-start"
+            *cdkVirtualFor="let row of parties()?.items"
+            (click)="selectParty(row.party)"
+            matRipple
+          >
+            <div class="content-grid-item-content">
+              <div class="truncate">{{ row.party.name ?? 'نامشخص' }}</div>
+              <div class="truncate">
+                <span [title]="'قدیمی‌ترین فاکتور'">{{ (row.oldestDate | mskDateTime: 'shortDate') ?? '—' }}</span>
+                <span [title]="'جدیدترین فاکتور'">{{ (row.newestDate | mskDateTime: 'shortDate') ?? '—' }}</span>
+              </div>
+            </div>
+            <div class="content-grid-item-end">
+              <div>{{ row.unpaidTotal | mskCurrency }}</div>
+              <div>{{ row.invoiceCount }} فاکتور</div>
+            </div>
+          </button>
+        </cdk-virtual-scroll-viewport>
+      } @else {
+        <cdk-virtual-scroll-viewport class="content-grid" [itemSize]="72" aria-label="فاکتورهای پرداخت‌نشده">
+          <a
+            class="content-grid-item tow-line"
+            *cdkVirtualFor="let row of data.items"
+            [routerLink]="['card', 'view', row.id]"
+            queryParamsHandling="preserve"
+            matRipple
+          >
+            <div class="content-grid-item-content">
+              <div class="truncate">{{ row.number }} - {{ row.party?.name ?? 'نامشخص' }}</div>
+              <div class="truncate">
+                <span>جمع: {{ row.total | mskCurrency }}</span>
+                <span>پرداخت: {{ row.paid | mskCurrency }}</span>
+              </div>
+            </div>
+            <div class="content-grid-item-end">
+              <div [title]="'پرداخت‌نشده'">{{ row.unpaid | mskCurrency }}</div>
+              <div>{{ (row.date | mskDateTime: 'shortDate') ?? '—' }}</div>
+            </div>
+          </a>
+        </cdk-virtual-scroll-viewport>
+        <mat-paginator
+          class="shrink-0 border-t"
+          aria-label="صفحه‌بندی فاکتورها"
+          [length]="data.total"
+          [pageIndex]="pageIndex"
+          [pageSize]="pageSize"
+          [pageSizeOptions]="[10, 20, 50]"
+          (page)="changePage($event)"
+        />
+      }
     }
-  }
+  </div>
 </section>

@@ -1,3 +1,10 @@
+import { ComponentFixture } from '@angular/core/testing';
+import { DEFAULT_CURRENCY_CODE, LOCALE_ID } from '@angular/core';
+import { MAT_DATE_LOCALE } from '@angular/material/core';
+import { provideRouter, Router } from '@angular/router';
+import { provideDateFnsAdapter } from 'ngx-material-date-fns-adapter';
+import { faIR } from 'date-fns-jalali/locale';
+import { MskTranslocoTestingModule } from '@msk/shared/utils/transloco';
 import { VendorsService } from '@msk/mirza/panel/vendors';
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
@@ -92,4 +99,124 @@ describe('Purchases unpaid view', () => {
     expect(component.error()).toBe(false);
     expect(component.invoices()).toEqual(empty);
   });
+});
+
+describe('Purchases unpaid rendered list', () => {
+  let fixture: ComponentFixture<PurchasesUnpaidComponent>;
+  const invoice: UnpaidInvoicesResponse = {
+    items: [
+      {
+        id: 7,
+        number: '107',
+        date: '2026-12-15T12:00:00Z',
+        party: null,
+        total: 300000,
+        paid: 100000,
+        unpaid: 200000,
+        paymentTypes: [],
+      },
+    ],
+    total: 21,
+    page: 1,
+    pageSize: 20,
+    summary: { unpaidTotal: 4200000, invoiceCount: 21, partyCount: 1 },
+  };
+  let service: { changes$: Subject<void>; getUnpaidInvoices: jest.Mock; getUnpaidParties: jest.Mock };
+
+  beforeEach(async () => {
+    service = {
+      changes$: new Subject<void>(),
+      getUnpaidInvoices: jest.fn(() => of(invoice)),
+      getUnpaidParties: jest.fn(() =>
+        of({
+          items: [
+            {
+              party: { id: null, name: null },
+              unpaidTotal: 4200000,
+              invoiceCount: 21,
+              oldestDate: null,
+              newestDate: '2026-12-15T12:00:00Z',
+            },
+          ],
+          grandTotal: 4200000,
+          summary: invoice.summary,
+        }),
+      ),
+    };
+    await TestBed.configureTestingModule({
+      imports: [PurchasesUnpaidComponent, MskTranslocoTestingModule({ langs: { en: {} } })],
+      providers: [
+        provideRouter([]),
+        provideDateFnsAdapter(),
+        { provide: MAT_DATE_LOCALE, useValue: faIR },
+        { provide: LOCALE_ID, useValue: 'fa-IR' },
+        { provide: DEFAULT_CURRENCY_CODE, useValue: 'IRR' },
+        { provide: PurchasesService, useValue: service },
+        { provide: VendorsService, useValue: { getLookupVendors: () => of({ items: [], total: 0 }) } },
+      ],
+    }).compileComponents();
+    fixture = TestBed.createComponent(PurchasesUnpaidComponent);
+  });
+
+  function render(): HTMLElement {
+    fixture.detectChanges();
+    tick(20);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('renders party drill-down and invoice links preserving the unpaid tab', fakeAsync(() => {
+    void TestBed.inject(Router).navigateByUrl('/?tab=unpaid');
+    tick();
+    const element = render();
+    const party = element.querySelector<HTMLButtonElement>('button.content-grid-item');
+    expect(party?.textContent).toContain('نامشخص');
+    expect(party?.textContent).toContain('21');
+    expect(element.querySelectorAll('.msk-mat-card-filled')).toHaveLength(3);
+    party?.click();
+    render();
+    expect(service.getUnpaidInvoices).toHaveBeenLastCalledWith({ page: 1, pageSize: 20, vendorId: 'null' });
+    const link = element.querySelector<HTMLAnchorElement>('a.content-grid-item');
+    expect(link?.getAttribute('href')).toBe('/card/view/7?tab=unpaid');
+    expect(link?.textContent).toContain('107 - نامشخص');
+    expect(link?.textContent).toContain('300,000');
+    expect(link?.textContent).toContain('100,000');
+    expect(link?.textContent).toContain('200,000');
+    expect(link?.textContent).toContain('1405');
+  }));
+
+  it('requests the next invoice page through the paginator without changing filter totals', fakeAsync(() => {
+    fixture.componentInstance.view.set('invoices');
+    const element = render();
+    element.querySelector<HTMLButtonElement>('.mat-mdc-paginator-navigation-next')?.click();
+    render();
+    expect(service.getUnpaidInvoices).toHaveBeenLastCalledWith({ page: 2, pageSize: 20 });
+    expect(element.querySelector('.msk-mat-card-filled')?.textContent).toContain('4,200,000');
+  }));
+
+  it('renders shared skeleton rows while requests are pending', fakeAsync(() => {
+    service.getUnpaidInvoices.mockReturnValue(new Subject<UnpaidInvoicesResponse>());
+    const element = render();
+    expect(element.querySelector('section')?.getAttribute('aria-busy')).toBe('true');
+    expect(element.querySelector('.skeleton-text')).not.toBeNull();
+    expect(element.querySelector('a.content-grid-item')).toBeNull();
+  }));
+
+  it('renders the shared empty state without summary cards or pagination', fakeAsync(() => {
+    service.getUnpaidInvoices.mockReturnValue(of(empty));
+    const element = render();
+    expect(element.querySelector('msk-empty-state')?.textContent).toContain('فاکتور پرداخت‌نشده‌ای یافت نشد');
+    expect(element.querySelector('mat-paginator')).toBeNull();
+    expect(element.querySelector('.msk-mat-card-filled')).toBeNull();
+  }));
+
+  it('retries a failed request from the rendered error state', fakeAsync(() => {
+    service.getUnpaidInvoices.mockReturnValueOnce(throwError(() => new Error('offline')));
+    const element = render();
+    expect(element.querySelector('[role="alert"]')).not.toBeNull();
+    element.querySelector<HTMLButtonElement>('[role="alert"] button')?.click();
+    render();
+    expect(element.querySelector('[role="alert"]')).toBeNull();
+    expect(element.querySelector('button.content-grid-item')).not.toBeNull();
+  }));
 });
