@@ -1,0 +1,36 @@
+<div class="m-6" *transloco="let t">
+  <div class="mb-6 flex items-start justify-between">
+    <span class="text-title-medium">{{ t('dashboard.net') }}</span>
+    <button matButton="tonal" [matMenuTriggerFor]="menu">{{ t(periodLabel) }}</button>
+    <mat-menu #menu="matMenu">
+      @for (period of periods; track period.key) {
+        <button mat-menu-item (click)="changeDateRange(period.key)">{{ t(period.label) }}</button>
+      }
+    </mat-menu>
+  </div>
+  @if (failed()) {
+    <p role="alert">{{ t('dashboard.net-error') }}</p>
+  } @else {
+    <div class="grid grid-cols-2 gap-6 sm:grid-cols-4" aria-live="polite">
+      <div>
+        <div class="text-on-surface-variant text-label-medium mb-2">{{ t('dashboard.total-sales') }}</div>
+        <div class="text-title-medium">{{ summary() ? (summary()!.totalSum | mskCurrency) : '—' }}</div>
+      </div>
+      <div>
+        <div class="text-on-surface-variant text-label-medium mb-2">{{ t('dashboard.expenses') }}</div>
+        <div class="text-title-medium">{{ summary() ? (summary()!.expenseTotalSum | mskCurrency) : '—' }}</div>
+      </div>
+      <div>
+        <div class="text-on-surface-variant text-label-medium mb-2">{{ t('dashboard.purchases') }}</div>
+        <div class="text-title-medium">{{ summary() ? (summary()!.purchaseTotalSum | mskCurrency) : '—' }}</div>
+      </div>
+      <div>
+        <div class="text-on-surface-variant text-label-medium mb-2">{{ t('dashboard.net') }}</div>
+        <div class="text-title-large" [class.text-red-600]="(summary()?.net ?? 0) < 0">
+          {{ (summary()?.net ?? 0) < 0 ? '−' : '' }}{{ summary() ? (netMagnitude() | mskCurrency) : '—' }}
+        </div>
+      </div>
+    </div>
+    <p class="text-on-surface-variant text-body-small mt-4">{{ t('dashboard.net-definition') }}</p>
+  }
+</div>

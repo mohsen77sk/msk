@@ -1,6 +1,6 @@
 <div class="page-layout grid-scroll">
   <!-- Header -->
-  <div class="header" *transloco="let t">
+  <div class="header" [formGroup]="filterForm" *transloco="let t">
     <div class="search-container">
       <div class="msk-mat-search-bar">
         <mat-icon>search</mat-icon>
@@ -8,10 +8,36 @@
       </div>
       <msk-sort-menu [sortData]="sortData" [sortItems]="sortItems" />
     </div>
+    <div class="filter-container">
+      <msk-filter-date [label]="t('expenses.details.date')" formControlName="dateRange" />
+      <msk-filter-menu
+        [label]="t('expenses.details.category')"
+        formControlName="categoryId"
+        [datasource]="categoryLookupDS"
+      />
+    </div>
   </div>
 
   <!-- Main -->
   <div class="content">
+    <div class="flex snap-x items-center gap-4 overflow-x-auto border-b p-4" *transloco="let t" aria-live="polite">
+      <div class="msk-mat-card-filled min-w-24 shrink-0 snap-center px-4 py-3">
+        <div class="text-on-surface-variant text-label-medium mb-2">{{ t('sum') }}</div>
+        <div class="text-label-large">{{ summary() ? (summary()!.totalAmount | mskCurrency) : '—' }}</div>
+      </div>
+      <div class="msk-mat-card-filled min-w-24 shrink-0 snap-center px-4 py-3">
+        <div class="text-on-surface-variant text-label-medium mb-2">{{ t('expenses.count') }}</div>
+        <div class="text-label-large">{{ summary() ? (summary()!.count | number) : '—' }}</div>
+      </div>
+      @for (category of summary()?.categories; track category.categoryId) {
+        <div class="msk-mat-card-filled min-w-24 shrink-0 snap-center px-4 py-3">
+          <div class="text-on-surface-variant text-label-medium mb-2">
+            {{ category.categoryName ?? t('expenses.no-category') }}
+          </div>
+          <div class="text-label-large">{{ category.totalAmount | mskCurrency }}</div>
+        </div>
+      }
+    </div>
     <!-- List -->
     <cdk-virtual-scroll-viewport class="content-grid" #gridContent [itemSize]="72">
       <!-- Rows -->

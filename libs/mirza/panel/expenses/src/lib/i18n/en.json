@@ -1,4 +1,5 @@
 {
+  "count": "Expense count",
   "details": {
     "new": "New expense",
     "edit": "Edit expense",

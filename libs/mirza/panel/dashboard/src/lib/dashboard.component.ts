@@ -1,3 +1,4 @@
+import { DashboardNetSummaryComponent } from './common/net-summary/net-summary.component';
 import { Component, ViewEncapsulation } from '@angular/core';
 import { DashboardOrdersSummaryComponent } from './common/orders-summary/orders-summary.component';
 import { DashboardPaymentSummaryComponent } from './common/payment-summary/payment-summary.component';
@@ -11,6 +12,7 @@ import { DashboardTopCustomersComponent } from './common/top-customers/top-custo
   templateUrl: './dashboard.component.html',
   encapsulation: ViewEncapsulation.None,
   imports: [
+    DashboardNetSummaryComponent,
     DashboardOrdersSummaryComponent,
     DashboardPaymentSummaryComponent,
     DashboardSalesRevenueSummaryComponent,

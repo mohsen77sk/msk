@@ -29,12 +29,7 @@ export class TopProductReport {
   totalQuantitySold: number;
   totalRevenue: number;
 
-  constructor(input: {
-    productId: number;
-    productName: string;
-    totalQuantitySold: number;
-    totalRevenue: number;
-  }) {
+  constructor(input: { productId: number; productName: string; totalQuantitySold: number; totalRevenue: number }) {
     this.productId = input.productId;
     this.productName = input.productName;
     this.totalQuantitySold = input.totalQuantitySold;
@@ -48,12 +43,7 @@ export class TopCategoryReport {
   totalQuantitySold: number;
   totalRevenue: number;
 
-  constructor(input: {
-    categoryId: number;
-    categoryName: string;
-    totalQuantitySold: number;
-    totalRevenue: number;
-  }) {
+  constructor(input: { categoryId: number; categoryName: string; totalQuantitySold: number; totalRevenue: number }) {
     this.categoryId = input.categoryId;
     this.categoryName = input.categoryName;
     this.totalQuantitySold = input.totalQuantitySold;
@@ -71,4 +61,14 @@ export class TopCustomerReport {
     this.customerName = input.customerName;
     this.totalSales = input.totalSales;
   }
+}
+
+export interface DashboardReport {
+  saleCount: number;
+  totalSum: number;
+  purchaseCount: number;
+  purchaseTotalSum: number;
+  expenseCount: number;
+  expenseTotalSum: number;
+  net: number;
 }

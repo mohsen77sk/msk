@@ -19,6 +19,7 @@ import {
   DefaultExpenseCategorySortData,
   Expense,
   ExpenseCategory,
+  ExpenseSummary,
   ICreateExpense,
 } from './expenses.types';
 import { ExpensesCardDetailsComponent } from './card/details/details.component';
@@ -72,17 +73,18 @@ export class ExpensesService {
       pageSize: 10,
       sortBy: `${DefaultExpenseSortData.active} ${DefaultExpenseSortData.direction}`,
     },
-  ): Observable<MskPageData<Expense>> {
+  ): Observable<MskPageData<Expense, ExpenseSummary>> {
     const cacheKey = this._httpCache.buildCacheKey(this._cacheKey, params);
     return this._httpCache.get(cacheKey, () =>
       this._httpClient
-        .get<MskPagingResponse<Expense>>(`${this._appConfig.apiEndpoint}/expenses`, {
+        .get<MskPagingResponse<Expense> & { summary: ExpenseSummary }>(`${this._appConfig.apiEndpoint}/expenses`, {
           params: convertToMirzaPagingRequest(params),
         })
         .pipe(
           map((response) => {
             return new MskPageData({
               ...response,
+              data: response.summary,
               items: response.items.map((item) => new Expense(item)),
             });
           }),
