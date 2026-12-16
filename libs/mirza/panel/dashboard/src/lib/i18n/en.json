@@ -16,11 +16,5 @@
   "top-categories": "Top categories",
   "top-customers": "Top customers",
   "quantity-sold": "Quantity sold",
-  "total-revenue": "Total revenue",
-  "net": "Net",
-  "expenses": "Expenses",
-  "purchases": "Purchases",
-  "net-error": "Unable to load the report. Select the period again to retry.",
-  "net-definition": "Net = sales − expenses − purchases",
-  "loading": "Loading"
+  "total-revenue": "Total revenue"
 }

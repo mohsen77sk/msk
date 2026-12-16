@@ -3,7 +3,6 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { MSK_APP_CONFIG } from '@msk/shared/utils/app-config';
 import {
-  DashboardReport,
   SalesDailyReport,
   SalesPaymentTypeReport,
   TopCategoryReport,
@@ -15,12 +14,6 @@ import {
 export class DashboardService {
   private _appConfig = inject(MSK_APP_CONFIG);
   private _httpClient = inject(HttpClient);
-
-  getDashboardReport(dateFrom: Date, dateTo: Date): Observable<DashboardReport> {
-    return this._httpClient.get<DashboardReport>(`${this._appConfig.apiEndpoint}/reports/dashboard`, {
-      params: { dateFrom: dateFrom.toISOString(), dateTo: dateTo.toISOString() },
-    });
-  }
 
   // -----------------------------------------------------------------------------------------------------
   // @ Public methods

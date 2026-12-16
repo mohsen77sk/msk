@@ -62,13 +62,3 @@ export class TopCustomerReport {
     this.totalSales = input.totalSales;
   }
 }
-
-export interface DashboardReport {
-  saleCount: number;
-  totalSum: number;
-  purchaseCount: number;
-  purchaseTotalSum: number;
-  expenseCount: number;
-  expenseTotalSum: number;
-  net: number;
-}

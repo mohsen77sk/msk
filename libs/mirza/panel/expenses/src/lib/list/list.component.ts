@@ -1,5 +1,4 @@
 import { Component, DestroyRef, OnInit, ViewEncapsulation, inject, signal, viewChild } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
 import { map, startWith, tap } from 'rxjs';
 import { MskDateRange } from '@msk/shared/utils/datetime';
 import { MskFilterDateComponent } from '@msk/shared/ui/filter-date';
@@ -29,7 +28,6 @@ import { ExpensesService } from '../expenses.service';
   templateUrl: './list.component.html',
   encapsulation: ViewEncapsulation.None,
   imports: [
-    DecimalPipe,
     MskFilterDateComponent,
     MskFilterMenuComponent,
     FormsModule,
