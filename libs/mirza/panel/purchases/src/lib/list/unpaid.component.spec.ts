@@ -190,8 +190,11 @@ describe('Purchases unpaid rendered list', () => {
     const party = element.querySelector<HTMLButtonElement>('.content-grid-item button');
     expect(party?.textContent).toContain('نامشخص');
     expect(party?.closest('.content-grid-item')?.textContent).toContain('21');
-    expect(element.querySelectorAll('.content > [aria-live="polite"] > div')).toHaveLength(3);
-    expect(element.querySelector('.msk-mat-card-filled')).toBeNull();
+    const cards = element.querySelectorAll('.content > [aria-live="polite"] > .msk-mat-card-filled');
+    expect(cards).toHaveLength(3);
+    expect(cards[0].textContent).toContain('4,200,000');
+    expect(cards[1].querySelector('.text-label-large')?.textContent?.trim()).toBe('21');
+    expect(cards[2].querySelector('.text-label-large')?.textContent?.trim()).toBe('1');
     party?.click();
     render();
     expect(service.getUnpaidInvoices).toHaveBeenLastCalledWith({ page: 1, pageSize: 20, vendorId: 'null' });

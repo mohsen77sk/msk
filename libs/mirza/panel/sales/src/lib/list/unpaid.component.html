@@ -83,16 +83,16 @@
       </div>
     } @else if (invoices(); as data) {
       @if (data.summary.invoiceCount > 0) {
-        <div class="flex snap-x items-center gap-8 overflow-x-auto border-b px-4 py-3 md:px-6" aria-live="polite">
-          <div class="min-w-24 shrink-0 snap-center">
+        <div class="flex snap-x items-center gap-4 overflow-x-auto border-b p-4" aria-live="polite">
+          <div class="msk-mat-card-filled min-w-24 shrink-0 snap-center px-4 py-3">
             <div class="text-on-surface-variant text-label-medium mb-2">{{ t('total') }}</div>
             <div class="text-label-large">{{ data.summary.unpaidTotal ?? 0 | mskCurrency }}</div>
           </div>
-          <div class="min-w-24 shrink-0 snap-center">
+          <div class="msk-mat-card-filled min-w-24 shrink-0 snap-center px-4 py-3">
             <div class="text-on-surface-variant text-label-medium mb-2">{{ t('invoice-count') }}</div>
             <div class="text-label-large">{{ data.summary.invoiceCount | number }}</div>
           </div>
-          <div class="min-w-24 shrink-0 snap-center">
+          <div class="msk-mat-card-filled min-w-24 shrink-0 snap-center px-4 py-3">
             <div class="text-on-surface-variant text-label-medium mb-2">{{ t('party-count') }}</div>
             <div class="text-label-large">{{ data.summary.partyCount | number }}</div>
           </div>
