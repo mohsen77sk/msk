@@ -1,4 +1,4 @@
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatChipsModule } from '@angular/material/chips';
 import { PurchasesUnpaidComponent } from './unpaid.component';
 import {
   Component,
@@ -44,7 +44,7 @@ import { Locale } from 'date-fns';
   templateUrl: './list.component.html',
   encapsulation: ViewEncapsulation.None,
   imports: [
-    MatButtonToggleModule,
+    MatChipsModule,
     PurchasesUnpaidComponent,
     FormsModule,
     ReactiveFormsModule,

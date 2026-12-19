@@ -1,6 +1,7 @@
 import {
-  SettlementActionsComponent,
-  SettlementHistoryButtonComponent,
+  PaymentDialogComponent,
+  SettlementContext,
+  SettlementHistoryDialogComponent,
   SettlementsService,
   settlementStatus,
 } from '@msk/mirza/panel/payment-types';
@@ -9,8 +10,14 @@ import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal 
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DecimalPipe } from '@angular/common';
+import { MatDialog } from '@angular/material/dialog';
+import { MatMenuModule } from '@angular/material/menu';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { StoreAccessService } from '@msk/mirza/shell/core/store';
+import { MskAlertComponent } from '@msk/shared/ui/alert';
 import { MatButtonModule } from '@angular/material/button';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatChipsModule } from '@angular/material/chips';
 import { ScrollingModule } from '@angular/cdk/scrolling';
 import { MatIconModule } from '@angular/material/icon';
 import { MatRippleModule } from '@angular/material/core';
@@ -24,7 +31,13 @@ import { MskFilterMenuComponent } from '@msk/shared/ui/filter-menu';
 import { MskDataSource, MskLookupItem, MskSort } from '@msk/shared/data-access';
 import { MskDateRange } from '@msk/shared/utils/datetime';
 import { PurchasesService } from '../purchases.service';
-import { UnpaidInvoicesResponse, UnpaidPartiesResponse, UnpaidParty } from '../unpaid.types';
+import {
+  UnpaidInvoice,
+  UnpaidInvoicesResponse,
+  UnpaidPartiesResponse,
+  UnpaidParty,
+  UnpaidPartyRow,
+} from '../unpaid.types';
 
 @Component({
   selector: 'mz-purchases-unpaid',
@@ -32,12 +45,14 @@ import { UnpaidInvoicesResponse, UnpaidPartiesResponse, UnpaidParty } from '../u
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'relative flex min-h-0 flex-1 flex-col' },
   imports: [
-    SettlementActionsComponent,
-    SettlementHistoryButtonComponent,
+    DecimalPipe,
+    MatMenuModule,
+    TranslocoDirective,
+    MskAlertComponent,
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
-    MatButtonToggleModule,
+    MatChipsModule,
     ScrollingModule,
     MatIconModule,
     MatRippleModule,
@@ -51,6 +66,10 @@ import { UnpaidInvoicesResponse, UnpaidPartiesResponse, UnpaidParty } from '../u
 })
 export class PurchasesUnpaidComponent implements OnInit {
   labels = settlementStatus;
+  trackById = (_index: number, row: UnpaidInvoice) => row.id;
+  trackByParty = (_index: number, row: UnpaidPartyRow) => row.party.id;
+  readonly access = inject(StoreAccessService);
+  private dialog = inject(MatDialog);
   private settlements = inject(SettlementsService);
   private _service = inject(PurchasesService);
   private _destroyRef = inject(DestroyRef);
@@ -121,6 +140,14 @@ export class PurchasesUnpaidComponent implements OnInit {
         this.invoices.set(result.invoices);
         this.parties.set(result.parties);
       });
+  }
+
+  openPayment(context: SettlementContext): void {
+    this.dialog.open(PaymentDialogComponent, { data: context, width: '640px', maxWidth: '100vw' });
+  }
+
+  openHistory(context: SettlementContext): void {
+    this.dialog.open(SettlementHistoryDialogComponent, { data: context, width: '640px', maxWidth: '100vw' });
   }
 
   requestParams(): Record<string, string | number> {

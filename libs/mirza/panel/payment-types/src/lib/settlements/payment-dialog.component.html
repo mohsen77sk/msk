@@ -1,14 +1,14 @@
 <msk-dialog [title]="title" [hasAction]="true" [primaryAction]="save" [closeDisabled]="saving()">
-  <div msk-dialog-content class="flex flex-col gap-4" [formGroup]="form">
-    <p>{{ data.party?.name ?? 'نامشخص' }}</p>
+  <div msk-dialog-content class="grid grid-cols-1 gap-x-4 gap-y-2 md:grid-cols-2" [formGroup]="form">
+    <p class="text-title-small border-b pb-3 md:col-span-2" dir="auto">{{ data.party?.name ?? 'نامشخص' }}</p>
     @if (error()) {
-      <p role="alert" class="text-error">{{ error() }}</p>
+      <msk-alert role="alert" appearance="outline" type="error" class="md:col-span-2">{{ error() }}</msk-alert>
     }
     @if (loading()) {
-      <p role="status">در حال دریافت اطلاعات…</p>
+      <p role="status" class="text-on-surface-variant text-body-small md:col-span-2">در حال دریافت اطلاعات…</p>
     }
     @if (data.applyCredit) {
-      <mat-form-field
+      <mat-form-field class="md:col-span-2"
         ><mat-label>پرداخت علی‌الحساب</mat-label
         ><mat-select formControlName="creditId" (selectionChange)="chooseCredit($event.value)">
           @for (credit of credits(); track credit.id) {
@@ -43,13 +43,13 @@
           [for]="picker" /><mat-datepicker #picker mskDatepickerTouchUi
       /></mat-form-field>
       <mat-form-field
-        ><mat-label>یادداشت</mat-label><textarea matInput formControlName="note" maxlength="2000"></textarea>
-      </mat-form-field>
-      <mat-form-field
         ><mat-label>شماره پیگیری</mat-label><input matInput formControlName="reference" maxlength="255"
       /></mat-form-field>
+      <mat-form-field class="md:col-span-2"
+        ><mat-label>یادداشت</mat-label><textarea matInput rows="2" formControlName="note" maxlength="2000"></textarea>
+      </mat-form-field>
     }
-    <mat-form-field
+    <mat-form-field class="md:col-span-2"
       ><mat-label>تخصیص پرداخت</mat-label
       ><mat-select formControlName="allocation">
         <mat-option value="fifo">خودکار (قدیمی‌ترین فاکتورها)</mat-option
@@ -61,7 +61,7 @@
     >
     @if (form.controls.allocation.value === 'manual') {
       @for (invoice of invoices(); track invoice.id) {
-        <mat-form-field
+        <mat-form-field class="md:col-span-2"
           ><mat-label
             >فاکتور {{ invoice.number }} — مانده
             {{ invoice.outstanding ?? invoice.unpaid ?? 0 | mskCurrency }}</mat-label
@@ -80,21 +80,30 @@
       }
     }
     @if (preview(); as plan) {
-      <section aria-label="پیش‌نمایش تخصیص" class="msk-mat-card-filled p-4" aria-live="polite">
-        <p class="mb-2">پیش‌نمایش تخصیص</p>
+      <section
+        aria-label="پیش‌نمایش تخصیص"
+        class="border-outline-variant rounded-medium border p-4 md:col-span-2"
+        aria-live="polite"
+      >
+        <p class="text-title-small mb-2">پیش‌نمایش تخصیص</p>
         @for (row of plan.allocations; track row.invoiceId) {
-          <div class="flex flex-wrap justify-between gap-2 py-2">
+          <div class="text-body-small flex flex-wrap justify-between gap-2 border-b py-2">
             <span>فاکتور #{{ row.invoiceId }}</span
             ><span>{{ row.before | mskCurrency }} ← {{ row.remaining | mskCurrency }}</span>
           </div>
         }
-        <p>مانده علی‌الحساب: {{ plan.unapplied | mskCurrency }}</p>
+        <p class="text-label-large pt-3">مانده علی‌الحساب: {{ plan.unapplied | mskCurrency }}</p>
       </section>
     }
   </div>
 </msk-dialog>
 <ng-template #save
-  ><button matButton (click)="submit()" [disabled]="loading() || saving() || previewing() || !valid() || !preview()">
+  ><button
+    matButton
+    [mskSpinner]="saving()"
+    (click)="submit()"
+    [disabled]="loading() || saving() || previewing() || !valid() || !preview()"
+  >
     {{ saving() ? 'در حال ثبت…' : 'ثبت' }}
   </button></ng-template
 >

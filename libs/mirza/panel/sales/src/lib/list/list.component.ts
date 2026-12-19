@@ -1,4 +1,4 @@
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatChipsModule } from '@angular/material/chips';
 import { SalesUnpaidComponent } from './unpaid.component';
 import {
   Component,
@@ -45,7 +45,7 @@ import { StoreCanDirective } from '@msk/mirza/shell/core/store';
   templateUrl: './list.component.html',
   encapsulation: ViewEncapsulation.None,
   imports: [
-    MatButtonToggleModule,
+    MatChipsModule,
     SalesUnpaidComponent,
     StoreCanDirective,
     FormsModule,

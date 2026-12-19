@@ -1,3 +1,11 @@
+import '@angular/common/locales/global/fa';
+import { TranslocoService } from '@jsverse/transloco';
+import * as translations from '../i18n/fa.json';
+import { MatDialog } from '@angular/material/dialog';
+import { OverlayContainer } from '@angular/cdk/overlay';
+import { By } from '@angular/platform-browser';
+import { CdkFixedSizeVirtualScroll } from '@angular/cdk/scrolling';
+import { PaymentDialogComponent, SettlementHistoryDialogComponent } from '@msk/mirza/panel/payment-types';
 import { SettlementsService } from '@msk/mirza/panel/payment-types';
 import { StoreAccessService } from '@msk/mirza/shell/core/store';
 import { ComponentFixture } from '@angular/core/testing';
@@ -35,6 +43,7 @@ describe('Purchases unpaid view', () => {
     };
     TestBed.configureTestingModule({
       providers: [
+        { provide: MatDialog, useValue: { open: jest.fn() } },
         { provide: SettlementsService, useValue: { changes$: new Subject<void>() } },
         { provide: StoreAccessService, useValue: { can: () => false } },
         { provide: PurchasesService, useValue: service },
@@ -148,8 +157,9 @@ describe('Purchases unpaid rendered list', () => {
       ),
     };
     await TestBed.configureTestingModule({
-      imports: [PurchasesUnpaidComponent, MskTranslocoTestingModule({ langs: { en: {} } })],
+      imports: [PurchasesUnpaidComponent, MskTranslocoTestingModule({ langs: { fa: { purchases: translations } } })],
       providers: [
+        { provide: MatDialog, useValue: { open: jest.fn() } },
         { provide: SettlementsService, useValue: { changes$: new Subject<void>() } },
         { provide: StoreAccessService, useValue: { can: () => false } },
         provideRouter([]),
@@ -161,6 +171,8 @@ describe('Purchases unpaid rendered list', () => {
         { provide: VendorsService, useValue: { getLookupVendors: () => of({ items: [], total: 0 }) } },
       ],
     }).compileComponents();
+    TestBed.inject(TranslocoService).setTranslation({ purchases: translations }, 'fa');
+    TestBed.inject(TranslocoService).setActiveLang('fa');
     fixture = TestBed.createComponent(PurchasesUnpaidComponent);
   });
 
@@ -178,7 +190,8 @@ describe('Purchases unpaid rendered list', () => {
     const party = element.querySelector<HTMLButtonElement>('.content-grid-item button');
     expect(party?.textContent).toContain('نامشخص');
     expect(party?.closest('.content-grid-item')?.textContent).toContain('21');
-    expect(element.querySelectorAll('.msk-mat-card-filled')).toHaveLength(3);
+    expect(element.querySelectorAll('.content > [aria-live="polite"] > div')).toHaveLength(3);
+    expect(element.querySelector('.msk-mat-card-filled')).toBeNull();
     party?.click();
     render();
     expect(service.getUnpaidInvoices).toHaveBeenLastCalledWith({ page: 1, pageSize: 20, vendorId: 'null' });
@@ -188,7 +201,7 @@ describe('Purchases unpaid rendered list', () => {
     expect(link?.closest('.content-grid-item')?.textContent).toContain('300,000');
     expect(link?.closest('.content-grid-item')?.textContent).toContain('100,000');
     expect(link?.closest('.content-grid-item')?.textContent).toContain('200,000');
-    expect(link?.closest('.content-grid-item')?.textContent).toContain('1405');
+    expect(element.querySelector('.content-grid-item-end [title]')?.getAttribute('title')).toContain('1405');
   }));
 
   it('requests the next invoice page through the paginator without changing filter totals', fakeAsync(() => {
@@ -197,7 +210,7 @@ describe('Purchases unpaid rendered list', () => {
     element.querySelector<HTMLButtonElement>('.mat-mdc-paginator-navigation-next')?.click();
     render();
     expect(service.getUnpaidInvoices).toHaveBeenLastCalledWith({ page: 2, pageSize: 20 });
-    expect(element.querySelector('.msk-mat-card-filled')?.textContent).toContain('4,200,000');
+    expect(element.querySelector('.content > [aria-live="polite"]')?.textContent).toContain('4,200,000');
   }));
 
   it('renders shared skeleton rows while requests are pending', fakeAsync(() => {
@@ -208,7 +221,7 @@ describe('Purchases unpaid rendered list', () => {
     expect(element.querySelector('.content-grid-item a')).toBeNull();
   }));
 
-  it('renders the shared empty state without summary cards or pagination', fakeAsync(() => {
+  it('renders the shared empty state without summary strip or pagination', fakeAsync(() => {
     service.getUnpaidInvoices.mockReturnValue(of(empty));
     service.getUnpaidParties.mockReturnValue(of({ items: [], grandTotal: 0, summary: empty.summary }));
     const element = render();
@@ -225,5 +238,102 @@ describe('Purchases unpaid rendered list', () => {
     render();
     expect(element.querySelector('[role="alert"]')).toBeNull();
     expect(element.querySelector('.content-grid-item button')).not.toBeNull();
+  }));
+  it('switches views with chips and keeps the current view selected when clicked again', fakeAsync(() => {
+    const element = render();
+    const invoices = element.querySelector<HTMLButtonElement>('mat-chip-option[value="invoices"] button');
+    invoices?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, bubbles: true }));
+    render();
+    expect(fixture.componentInstance.view()).toBe('invoices');
+    invoices?.click();
+    render();
+    expect(invoices?.getAttribute('aria-selected')).toBe('true');
+    const scroll = fixture.debugElement
+      .query(By.directive(CdkFixedSizeVirtualScroll))
+      .injector.get(CdkFixedSizeVirtualScroll);
+    expect(scroll.itemSize).toBe(72);
+    expect(element.querySelector('.content-grid-item a')?.textContent?.replace(/[\u2066-\u2069]/g, '')).toContain(
+      'مانده: 200,000',
+    );
+  }));
+
+  it('keeps history in the overflow menu without granting payment permission', fakeAsync(() => {
+    fixture.componentInstance.view.set('invoices');
+    const element = render();
+    expect(element.querySelector('mz-settlement-actions')).toBeNull();
+    element.querySelector<HTMLButtonElement>('button[aria-label="عملیات بیشتر: 107"]')?.click();
+    render();
+    const overlay = TestBed.inject(OverlayContainer).getContainerElement();
+    const actions = overlay.querySelectorAll<HTMLButtonElement>('[mat-menu-item]');
+    expect(actions).toHaveLength(1);
+    expect(actions[0].textContent).toContain('سابقه پرداخت');
+    actions[0].click();
+    render();
+    expect(TestBed.inject(MatDialog).open).toHaveBeenCalledWith(SettlementHistoryDialogComponent, {
+      data: { side: 'purchase', party: null, invoiceId: 7 },
+      width: '640px',
+      maxWidth: '100vw',
+    });
+  }));
+
+  it('opens the original payment dialog from an authorized invoice menu with its original context', fakeAsync(() => {
+    const can = jest.spyOn(TestBed.inject(StoreAccessService), 'can').mockReturnValue(true);
+    fixture.componentInstance.view.set('invoices');
+    const element = render();
+    element.querySelector<HTMLButtonElement>('button[aria-label="عملیات بیشتر: 107"]')?.click();
+    render();
+    const overlay = TestBed.inject(OverlayContainer).getContainerElement();
+    const actions = overlay.querySelectorAll<HTMLButtonElement>('[mat-menu-item]');
+    expect(actions).toHaveLength(2);
+    actions[0].click();
+    render();
+    expect(can).toHaveBeenCalledWith('payments.pay');
+    expect(TestBed.inject(MatDialog).open).toHaveBeenCalledWith(PaymentDialogComponent, {
+      data: { side: 'purchase', party: null, invoiceId: 7, amount: 200000 },
+      width: '640px',
+      maxWidth: '100vw',
+    });
+  }));
+
+  it('offers one primary payment action after party drill-down and preserves credit in the party menu', fakeAsync(() => {
+    jest.spyOn(TestBed.inject(StoreAccessService), 'can').mockReturnValue(true);
+    service.getUnpaidParties.mockReturnValue(
+      of({
+        items: [
+          {
+            party: { id: 9, name: 'Someone' },
+            unpaidTotal: 4200000,
+            invoiceCount: 21,
+            credit: 50000,
+            oldestDate: null,
+            newestDate: null,
+          },
+        ],
+        grandTotal: 4200000,
+        summary: invoice.summary,
+      }),
+    );
+    const element = render();
+    expect(element.querySelector('.content-grid-item-end')?.textContent).toContain('50,000');
+    element.querySelector<HTMLButtonElement>('button[aria-label="عملیات بیشتر: Someone"]')?.click();
+    render();
+    const overlay = TestBed.inject(OverlayContainer).getContainerElement();
+    overlay.querySelectorAll<HTMLButtonElement>('[mat-menu-item]')[1].click();
+    render();
+    expect(TestBed.inject(MatDialog).open).toHaveBeenCalledWith(PaymentDialogComponent, {
+      data: { side: 'purchase', party: { id: 9, name: 'Someone' }, amount: 4200000, applyCredit: true },
+      width: '640px',
+      maxWidth: '100vw',
+    });
+    element.querySelector<HTMLButtonElement>('button.content-grid-item-content')?.click();
+    render();
+    const primary = element.querySelectorAll<HTMLButtonElement>('.header button[matButton="filled"]');
+    expect(primary).toHaveLength(1);
+    primary[0].click();
+    expect(TestBed.inject(MatDialog).open).toHaveBeenLastCalledWith(PaymentDialogComponent, {
+      data: { side: 'purchase', party: { id: 9, name: 'Someone' }, amount: 4200000 },
+      width: '640px',
+      maxWidth: '100vw',
+    });
   }));
 });

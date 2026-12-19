@@ -1,3 +1,5 @@
+import { MskAlertComponent } from '@msk/shared/ui/alert';
+import { MskSpinnerDirective } from '@msk/shared/directives/spinner';
 import { MskMaskDirective } from '@msk/shared/directives/mask';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -43,6 +45,8 @@ export function validManualAllocations(amount: number, choices: { amount: number
   templateUrl: './payment-dialog.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    MskAlertComponent,
+    MskSpinnerDirective,
     MskMaskDirective,
     FormsModule,
     ReactiveFormsModule,

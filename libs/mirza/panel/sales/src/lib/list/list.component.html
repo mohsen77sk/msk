@@ -1,15 +1,23 @@
 <div class="page-layout grid-scroll">
   <!-- Header -->
   <div class="header" [formGroup]="filterForm" *transloco="let t">
-    <div>
-      <mat-button-toggle-group
-        aria-label="وضعیت پرداخت"
+    <div class="filter-container">
+      <mat-chip-listbox
+        [attr.aria-label]="t('sales.unpaid.tabs')"
+        [hideSingleSelectionIndicator]="true"
         [value]="unpaidTab() ? 'unpaid' : 'all'"
-        (change)="setTab($event.value)"
       >
-        <mat-button-toggle value="all">همه</mat-button-toggle>
-        <mat-button-toggle value="unpaid">پرداخت‌نشده</mat-button-toggle>
-      </mat-button-toggle-group>
+        <mat-chip-option
+          value="all"
+          (selectionChange)="$event.isUserInput && ($event.selected ? setTab('all') : $event.source.select())"
+          >{{ t('sales.unpaid.all') }}</mat-chip-option
+        >
+        <mat-chip-option
+          value="unpaid"
+          (selectionChange)="$event.isUserInput && ($event.selected ? setTab('unpaid') : $event.source.select())"
+          >{{ t('sales.unpaid.tab') }}</mat-chip-option
+        >
+      </mat-chip-listbox>
     </div>
     <div class="search-container" [style.display]="unpaidTab() ? 'none' : null">
       <div class="msk-mat-search-bar">

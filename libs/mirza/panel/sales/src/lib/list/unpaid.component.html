@@ -1,40 +1,69 @@
-<section class="page-layout grid-scroll" aria-label="فاکتورهای پرداخت‌نشده" [attr.aria-busy]="loading()">
+<section
+  class="page-layout grid-scroll"
+  *transloco="let t; prefix: 'sales.unpaid'"
+  [attr.aria-label]="t('title')"
+  [attr.aria-busy]="loading()"
+>
   <div class="header" [formGroup]="filters">
     <div class="search-container">
-      <div class="msk-mat-search-bar">
+      <div class="msk-mat-search-bar min-w-0!">
         <mat-icon>search</mat-icon>
         <input
+          class="min-w-0"
           formControlName="search"
           autocomplete="off"
-          placeholder="جستجوی فاکتور یا مشتری"
-          aria-label="جستجوی فاکتور یا مشتری"
+          [placeholder]="t('search')"
+          [attr.aria-label]="t('search')"
         />
       </div>
     </div>
     <div class="filter-container">
-      <msk-filter-date label="بازهٔ تاریخ (همهٔ زمان‌ها)" formControlName="dateRange" />
-      <msk-filter-menu label="مشتری" formControlName="partyId" [datasource]="partyLookupDS" />
+      <msk-filter-date [label]="t('date')" [title]="t('all-time')" formControlName="dateRange" />
+      <msk-filter-menu [label]="t('party')" formControlName="partyId" [datasource]="partyLookupDS" />
       @if (selectedParty(); as party) {
-        <button matButton (click)="clearParty()" [attr.aria-label]="'حذف فیلتر ' + (party.name ?? 'نامشخص')">
-          <mat-icon>close</mat-icon>
-          {{ party.name ?? 'نامشخص' }}
-        </button>
+        <mat-chip-set>
+          <mat-chip (removed)="clearParty()">
+            {{ party.name ?? t('unknown') }}
+            <button matChipRemove [attr.aria-label]="t('clear-party', { name: party.name ?? t('unknown') })">
+              <mat-icon>close_small</mat-icon>
+            </button>
+          </mat-chip>
+        </mat-chip-set>
       }
     </div>
-    <div>
-      <mat-button-toggle-group aria-label="نمایش پرداخت‌نشده‌ها" [value]="view()" (change)="view.set($event.value)">
-        <mat-button-toggle value="parties">به تفکیک شخص</mat-button-toggle>
-        <mat-button-toggle value="invoices">فاکتورها</mat-button-toggle>
-      </mat-button-toggle-group>
+    <div class="flex items-center justify-between gap-2">
+      <mat-chip-listbox [attr.aria-label]="t('view')" [hideSingleSelectionIndicator]="true" [value]="view()">
+        <mat-chip-option
+          value="parties"
+          (selectionChange)="$event.isUserInput && ($event.selected ? view.set('parties') : $event.source.select())"
+          >{{ t('parties') }}</mat-chip-option
+        >
+        <mat-chip-option
+          value="invoices"
+          (selectionChange)="$event.isUserInput && ($event.selected ? view.set('invoices') : $event.source.select())"
+          >{{ t('invoices') }}</mat-chip-option
+        >
+      </mat-chip-listbox>
+      @if (selectedParty(); as party) {
+        @if (party.id && access.can('payments.receive')) {
+          <button
+            matButton="filled"
+            class="shrink-0"
+            [disabled]="loading() || error()"
+            (click)="openPayment({ side: 'sale', party, amount: invoices()?.summary?.unpaidTotal })"
+          >
+            {{ t('record') }}
+          </button>
+        }
+      }
     </div>
   </div>
 
   <div class="content">
     @if (loading()) {
-      <span class="sr-only" role="status">در حال دریافت اطلاعات…</span>
-      <cdk-virtual-scroll-viewport class="content-grid" [itemSize]="128" aria-hidden="true">
+      <span class="sr-only" role="status">{{ t('loading') }}</span>
+      <cdk-virtual-scroll-viewport class="content-grid" [itemSize]="72" aria-hidden="true">
         <div
-          style="min-height: 128px; height: auto"
           class="content-grid-item tow-line pointer-events-none"
           *cdkVirtualFor="let placeholder of [0, 1, 2, 3, 4, 5]"
         >
@@ -45,28 +74,27 @@
         </div>
       </cdk-virtual-scroll-viewport>
     } @else if (error()) {
-      <div class="flex h-full flex-col items-center justify-center" role="alert">
-        <msk-empty-state
-          icon="cloud_off"
-          title="دریافت اطلاعات ناموفق بود"
-          desc="برای دریافت دوبارهٔ اطلاعات تلاش کنید."
-        />
-        <button matButton (click)="retry()"><mat-icon>refresh</mat-icon>تلاش دوباره</button>
+      <div class="p-4 md:px-6" role="alert">
+        <msk-alert appearance="outline" type="error">
+          <div class="text-title-small">{{ t('error') }}</div>
+          <p>{{ t('retry-description') }}</p>
+          <button matButton (click)="retry()"><mat-icon>refresh</mat-icon>{{ t('retry') }}</button>
+        </msk-alert>
       </div>
     } @else if (invoices(); as data) {
       @if (data.summary.invoiceCount > 0) {
-        <div class="flex snap-x items-center gap-4 overflow-x-auto border-b p-4" aria-live="polite">
-          <div class="msk-mat-card-filled min-w-24 shrink-0 snap-center px-4 py-3">
-            <div class="text-on-surface-variant text-label-medium mb-2">جمع پرداخت‌نشده</div>
-            <div class="text-label-large">{{ data.summary.unpaidTotal | mskCurrency }}</div>
+        <div class="flex snap-x items-center gap-8 overflow-x-auto border-b px-4 py-3 md:px-6" aria-live="polite">
+          <div class="min-w-24 shrink-0 snap-center">
+            <div class="text-on-surface-variant text-label-medium mb-2">{{ t('total') }}</div>
+            <div class="text-label-large">{{ data.summary.unpaidTotal ?? 0 | mskCurrency }}</div>
           </div>
-          <div class="msk-mat-card-filled min-w-24 shrink-0 snap-center px-4 py-3">
-            <div class="text-on-surface-variant text-label-medium mb-2">تعداد فاکتور</div>
-            <div class="text-label-large">{{ data.summary.invoiceCount }}</div>
+          <div class="min-w-24 shrink-0 snap-center">
+            <div class="text-on-surface-variant text-label-medium mb-2">{{ t('invoice-count') }}</div>
+            <div class="text-label-large">{{ data.summary.invoiceCount | number }}</div>
           </div>
-          <div class="msk-mat-card-filled min-w-24 shrink-0 snap-center px-4 py-3">
-            <div class="text-on-surface-variant text-label-medium mb-2">تعداد مشتری</div>
-            <div class="text-label-large">{{ data.summary.partyCount }}</div>
+          <div class="min-w-24 shrink-0 snap-center">
+            <div class="text-on-surface-variant text-label-medium mb-2">{{ t('party-count') }}</div>
+            <div class="text-label-large">{{ data.summary.partyCount | number }}</div>
           </div>
         </div>
       }
@@ -75,73 +103,134 @@
         <msk-empty-state
           class="inset-0 h-full w-full"
           role="status"
-          title="فاکتور پرداخت‌نشده‌ای یافت نشد"
-          desc="بازهٔ تاریخ یا فیلترها را تغییر دهید."
+          [title]="t('empty')"
+          [desc]="t('empty-description')"
         />
       } @else if (view() === 'parties') {
-        <cdk-virtual-scroll-viewport class="content-grid" [itemSize]="128" aria-label="پرداخت‌نشده‌ها به تفکیک مشتری">
+        <cdk-virtual-scroll-viewport class="content-grid" [itemSize]="72" [attr.aria-label]="t('party-list')">
           <div
-            role="group"
-            style="min-height: 128px; height: auto"
-            class="content-grid-item tow-line w-full text-start"
-            *cdkVirtualFor="let row of parties()?.items"
+            class="content-grid-item tow-line gap-2!"
+            *cdkVirtualFor="let row of parties()?.items; trackBy: trackByParty"
             matRipple
           >
-            <div class="content-grid-item-content">
-              <button matButton class="truncate" (click)="selectParty(row.party)">
-                {{ row.party.name ?? 'نامشخص' }}
-              </button>
+            <button
+              class="content-grid-item-content h-full justify-center text-start"
+              (click)="selectParty(row.party)"
+              [title]="
+                t('oldest') +
+                ': ' +
+                ((row.oldestDate | mskDateTime: 'shortDate') ?? '—') +
+                ' • ' +
+                t('newest') +
+                ': ' +
+                ((row.newestDate | mskDateTime: 'shortDate') ?? '—')
+              "
+            >
+              <div class="truncate" dir="auto">{{ row.party.name ?? t('unknown') }}</div>
               <div class="truncate">
-                <span [title]="'قدیمی‌ترین فاکتور'">{{ (row.oldestDate | mskDateTime: 'shortDate') ?? '—' }}</span>
-                <span [title]="'جدیدترین فاکتور'">{{ (row.newestDate | mskDateTime: 'shortDate') ?? '—' }}</span>
+                <span class="shrink-0">{{ t('remaining') }}: {{ row.unpaidTotal | mskCurrency }}</span>
+                <span>{{ row.invoiceCount | number }} {{ t('invoice-unit') }}</span>
               </div>
-            </div>
+            </button>
             <div class="content-grid-item-end">
-              <div>{{ row.unpaidTotal | mskCurrency }}</div>
-              <div>{{ row.invoiceCount }} فاکتور</div>
               @if (row.credit) {
-                <div>بستانکار / علی‌الحساب: {{ row.credit | mskCurrency }}</div>
-              }
-              @if (row.party.id) {
-                <mz-settlement-actions
-                  [context]="{ side: 'sale', party: row.party, amount: row.unpaidTotal }"
-                  [credit]="row.credit ?? 0"
-                />
+                <div class="text-on-surface-variant">{{ t('credit') }}</div>
+                <div>{{ row.credit | mskCurrency }}</div>
+              } @else {
+                <div [title]="t('newest')">{{ (row.newestDate | mskDateTime: 'relative') ?? '—' }}</div>
               }
             </div>
+            @if (row.party.id && access.can('payments.receive')) {
+              <button
+                matIconButton
+                [matMenuTriggerFor]="partyActions"
+                [attr.aria-label]="t('more-actions') + ': ' + (row.party.name ?? t('unknown'))"
+              >
+                <mat-icon>more_vert</mat-icon>
+              </button>
+              <mat-menu #partyActions="matMenu">
+                <button
+                  mat-menu-item
+                  (click)="openPayment({ side: 'sale', party: row.party, amount: row.unpaidTotal })"
+                >
+                  <mat-icon>payments</mat-icon>{{ t('record') }}
+                </button>
+                @if (row.credit) {
+                  <button
+                    mat-menu-item
+                    (click)="
+                      openPayment({ side: 'sale', party: row.party, amount: row.unpaidTotal, applyCredit: true })
+                    "
+                  >
+                    <mat-icon>account_balance_wallet</mat-icon>{{ t('apply-credit') }}
+                  </button>
+                }
+              </mat-menu>
+            }
           </div>
         </cdk-virtual-scroll-viewport>
       } @else {
-        <cdk-virtual-scroll-viewport class="content-grid" [itemSize]="168" aria-label="فاکتورهای پرداخت‌نشده">
+        <cdk-virtual-scroll-viewport class="content-grid" [itemSize]="72" [attr.aria-label]="t('title')">
           <div
-            style="height: 168px"
-            class="content-grid-item tow-line"
-            *cdkVirtualFor="let row of data.items"
+            class="content-grid-item tow-line gap-2!"
+            *cdkVirtualFor="let row of data.items; trackBy: trackById"
             matRipple
           >
-            <div class="content-grid-item-content">
-              <a class="truncate" [routerLink]="['card', 'view', row.id]" queryParamsHandling="preserve"
-                >{{ row.number }} - {{ row.party?.name ?? 'نامشخص' }}</a
-              >
+            <a
+              class="content-grid-item-content h-full justify-center"
+              [routerLink]="['card', 'view', row.id]"
+              queryParamsHandling="preserve"
+              [title]="
+                t('sum') + ': ' + (row.total | mskCurrency) + ' • ' + t('paid') + ': ' + (row.paid | mskCurrency)
+              "
+            >
               <div class="truncate">
-                <span>جمع: {{ row.total | mskCurrency }}</span>
-                <span>پرداخت‌شده: {{ row.paid | mskCurrency }}</span>
+                {{ row.number }} - <bdi>{{ row.party?.name ?? t('unknown') }}</bdi>
               </div>
-            </div>
+              <div class="truncate">
+                <span class="shrink-0">{{ t('remaining') }}: {{ row.outstanding ?? row.unpaid | mskCurrency }}</span>
+                <span>{{ t('sum') }}: {{ row.total | mskCurrency }}</span>
+                <span>{{ t('paid') }}: {{ row.paid | mskCurrency }}</span>
+              </div>
+            </a>
             <div class="content-grid-item-end">
-              <div>مانده: {{ row.outstanding ?? row.unpaid | mskCurrency }}</div>
-              <span class="msk-mat-card-filled rounded px-2">{{ labels[row.status ?? 'unpaid'] }}</span>
-              <div>{{ (row.date | mskDateTime: 'shortDate') ?? '—' }}</div>
-              <mz-settlement-actions
-                [context]="{ side: 'sale', party: row.party, invoiceId: row.id, amount: row.outstanding ?? row.unpaid }"
-              />
-              <mz-settlement-history-button [context]="{ side: 'sale', party: row.party, invoiceId: row.id }" />
+              <div [title]="(row.date | mskDateTime: 'shortDate') ?? '—'">
+                {{ (row.date | mskDateTime: 'relative') ?? '—' }}
+              </div>
+              <div class="text-on-surface-variant">{{ labels[row.status ?? 'unpaid'] }}</div>
             </div>
+            <button
+              matIconButton
+              [matMenuTriggerFor]="invoiceActions"
+              [attr.aria-label]="t('more-actions') + ': ' + row.number"
+            >
+              <mat-icon>more_vert</mat-icon>
+            </button>
+            <mat-menu #invoiceActions="matMenu">
+              @if (access.can('payments.receive')) {
+                <button
+                  mat-menu-item
+                  (click)="
+                    openPayment({
+                      side: 'sale',
+                      party: row.party,
+                      invoiceId: row.id,
+                      amount: row.outstanding ?? row.unpaid,
+                    })
+                  "
+                >
+                  <mat-icon>payments</mat-icon>{{ t('record') }}
+                </button>
+              }
+              <button mat-menu-item (click)="openHistory({ side: 'sale', party: row.party, invoiceId: row.id })">
+                <mat-icon>history</mat-icon>{{ t('history') }}
+              </button>
+            </mat-menu>
           </div>
         </cdk-virtual-scroll-viewport>
         <mat-paginator
           class="shrink-0 border-t"
-          aria-label="صفحه‌بندی فاکتورها"
+          [attr.aria-label]="t('pagination')"
           [length]="data.total"
           [pageIndex]="pageIndex"
           [pageSize]="pageSize"
