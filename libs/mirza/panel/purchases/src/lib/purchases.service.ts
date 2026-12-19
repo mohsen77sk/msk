@@ -1,3 +1,4 @@
+import { UnpaidInvoicesResponse, UnpaidPartiesResponse } from './unpaid.types';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
@@ -90,6 +91,16 @@ export class PurchasesService {
           }),
         ),
     );
+  }
+
+  getUnpaidInvoices(params: Record<string, string | number>): Observable<UnpaidInvoicesResponse> {
+    return this._httpClient.get<UnpaidInvoicesResponse>(`${this._appConfig.apiEndpoint}/purchase/unpaid`, { params });
+  }
+
+  getUnpaidParties(params: Record<string, string | number>): Observable<UnpaidPartiesResponse> {
+    return this._httpClient.get<UnpaidPartiesResponse>(`${this._appConfig.apiEndpoint}/purchase/unpaid/by-vendor`, {
+      params,
+    });
   }
 
   /**

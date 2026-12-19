@@ -1,14 +1,32 @@
 <div class="page-layout grid-scroll">
   <!-- Header -->
   <div class="header" [formGroup]="filterForm" *transloco="let t">
-    <div class="search-container">
+    <div class="filter-container">
+      <mat-chip-listbox
+        [attr.aria-label]="t('purchases.unpaid.tabs')"
+        [hideSingleSelectionIndicator]="true"
+        [value]="unpaidTab() ? 'unpaid' : 'all'"
+      >
+        <mat-chip-option
+          value="all"
+          (selectionChange)="$event.isUserInput && ($event.selected ? setTab('all') : $event.source.select())"
+          >{{ t('purchases.unpaid.all') }}</mat-chip-option
+        >
+        <mat-chip-option
+          value="unpaid"
+          (selectionChange)="$event.isUserInput && ($event.selected ? setTab('unpaid') : $event.source.select())"
+          >{{ t('purchases.unpaid.tab') }}</mat-chip-option
+        >
+      </mat-chip-listbox>
+    </div>
+    <div class="search-container" [style.display]="unpaidTab() ? 'none' : null">
       <div class="msk-mat-search-bar">
         <mat-icon>search</mat-icon>
         <input [formControl]="search" autocomplete="off" [placeholder]="t('purchases.search')" />
       </div>
       <msk-sort-menu [sortData]="sortData" [sortItems]="sortItems" />
     </div>
-    <div class="filter-container">
+    <div class="filter-container" [style.display]="unpaidTab() ? 'none' : null">
       <msk-filter-date [label]="t('purchases.details.date')" formControlName="dateRange"></msk-filter-date>
       <msk-filter-menu
         [label]="t('purchases.details.vendor')"
@@ -28,8 +46,12 @@
     </div>
   </div>
 
+  @if (unpaidTab()) {
+    <mz-purchases-unpaid />
+  }
+
   <!-- Main -->
-  <div class="content">
+  <div class="content" [style.display]="unpaidTab() ? 'none' : null">
     <!-- Summery -->
     @if (dataSource.length > 0) {
       <div class="flex snap-x items-center gap-4 overflow-x-auto border-b p-4" *transloco="let t">

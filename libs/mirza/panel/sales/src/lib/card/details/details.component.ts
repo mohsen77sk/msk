@@ -1,3 +1,5 @@
+import { UnsavedWorkRegistry } from '@msk/shared/utils/service-worker';
+import { SettlementHistoryComponent } from '@msk/mirza/panel/payment-types';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit, ViewEncapsulation, inject, signal, DestroyRef, ViewChild, computed } from '@angular/core';
@@ -90,6 +92,7 @@ function customerPickedValidator(control: AbstractControl): ValidationErrors | n
   templateUrl: './details.component.html',
   encapsulation: ViewEncapsulation.None,
   imports: [
+    SettlementHistoryComponent,
     StoreCanDirective,
     NgTemplateOutlet,
     FormsModule,
@@ -125,6 +128,7 @@ export class SalesCardDetailsComponent implements OnInit {
   readonly dialogRef = inject(MatDialogRef<SalesCardDetailsComponent>);
   private _dialog = inject(MatDialog);
   private _destroyRef = inject(DestroyRef);
+  private _unsavedWork = inject(UnsavedWorkRegistry);
   private _formBuilder = inject(FormBuilder);
   private _salesService = inject(SalesService);
   private _productsService = inject(ProductsService);
@@ -214,6 +218,7 @@ export class SalesCardDetailsComponent implements OnInit {
    * On init
    */
   ngOnInit(): void {
+    this._unsavedWork.register(() => this.data.action() !== 'view', this._destroyRef);
     // Create the form
     this.form = this._formBuilder.group<ISalesForm>({
       id: this._formBuilder.control(0, Validators.required),

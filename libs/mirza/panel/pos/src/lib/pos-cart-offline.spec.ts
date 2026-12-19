@@ -1,3 +1,4 @@
+import { UnsavedWorkRegistry } from '@msk/shared/utils/service-worker';
 import { TestBed } from '@angular/core/testing';
 import { StoreService } from '@msk/mirza/shell/core/store';
 import { ProductUnit } from '@msk/mirza/panel/products';
@@ -35,6 +36,16 @@ describe('Checkout identity across reloads', () => {
 
   const product = { id: 1, name: 'قهوه', unit: ProductUnit.PIECE, code: 1, categoryId: null, sellPrice: 100 };
   const addon = { id: 9, label: 'شیر اضافه', price: 20 };
+
+  it('protects a non-empty cart from automatic updates and releases it when cleared', () => {
+    const store = cart();
+    const registry = TestBed.inject(UnsavedWorkRegistry);
+    expect(registry.hasUnsavedWork()).toBe(false);
+    store.add(product);
+    expect(registry.hasUnsavedWork()).toBe(true);
+    store.clear();
+    expect(registry.hasUnsavedWork()).toBe(false);
+  });
 
   it('prices add-ons per unit, applies discount and sends only IDs and quantities', () => {
     const store = cart();

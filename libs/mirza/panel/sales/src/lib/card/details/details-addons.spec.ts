@@ -1,3 +1,4 @@
+import { UnsavedWorkRegistry } from '@msk/shared/utils/service-worker';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
@@ -68,6 +69,18 @@ describe('Editing sales with add-ons', () => {
       instance.ngOnInit();
       return instance;
     });
+  });
+
+  it('protects create/edit dialogs, including switching from view to edit', () => {
+    const registry = TestBed.inject(UnsavedWorkRegistry);
+    const data = TestBed.inject(MAT_DIALOG_DATA);
+    expect(registry.hasUnsavedWork()).toBe(true);
+    data.action.set('view');
+    expect(registry.hasUnsavedWork()).toBe(false);
+    data.action.set('edit');
+    expect(registry.hasUnsavedWork()).toBe(true);
+    data.action.set('new');
+    expect(registry.hasUnsavedWork()).toBe(true);
   });
 
   it('keeps base price, add-on snapshots and totals when saving an existing sale', () => {
