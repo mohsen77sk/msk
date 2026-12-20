@@ -1,4 +1,14 @@
 {
+  "install": {
+    "title": "Install Mirza app",
+    "invitation": "Add Mirza to your device.",
+    "ios-intro": "To install Mirza in Safari, follow these steps:",
+    "ios-share": "Tap the Share button.",
+    "ios-home-screen": "Choose “Add to Home Screen”.",
+    "ios-add": "Tap “Add”.",
+    "ios-open": "Then open Mirza from its Home Screen icon.",
+    "unavailable": "Installation is currently unavailable. Reopen the page and try again."
+  },
   "new": "New",
   "active": "Active",
   "inactive": "Inactive ",

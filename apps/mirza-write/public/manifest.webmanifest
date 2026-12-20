@@ -1,11 +1,11 @@
 {
-  "name": "Mirza write",
-  "short_name": "Mirza write",
+  "name": "میرزا بنویس",
+  "short_name": "میرزا",
   "theme_color": "#000000",
   "background_color": "#1d2026",
   "display": "standalone",
-  "scope": "/",
-  "start_url": "/",
+  "scope": "./",
+  "start_url": "./",
   "description": "",
   "orientation": "any",
   "icons": [
@@ -63,5 +63,8 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "lang": "fa",
+  "dir": "rtl",
+  "id": "./"
 }
