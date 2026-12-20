@@ -5,12 +5,15 @@ import { LANG_BY_ID } from '@msk/shared/constants';
 import { provideShell } from '@msk/mirza/shell/feature';
 import { provideMskAppConfig } from '@msk/shared/utils/app-config';
 
+import { provideMskPwaInstall } from '@msk/shared/utils/service-worker';
+
 import { environment } from '../environments/environment';
 import { provideSentry } from './sentry';
 import { provideChunkLoadRecovery } from './chunk-load-recovery';
 
 export const appConfig: ApplicationConfig = {
   providers: [
+    provideMskPwaInstall(),
     provideBrowserGlobalErrorListeners(),
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideHttpClient(withXhr()),

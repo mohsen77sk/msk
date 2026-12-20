@@ -25,6 +25,7 @@ import { LayoutSchemeDialogComponent } from '../layout-scheme-dialog/layout-sche
 import { LayoutLanguageDialogComponent } from '../layout-language-dialog/layout-language-dialog.component';
 import { LayoutCurrencyDialogComponent } from '../layout-currency-dialog/layout-currency-dialog.component';
 import { LayoutNotificationsDialogComponent } from '../layout-notifications-dialog/layout-notifications-dialog.component';
+import { InstallUiService } from '../install/install-ui.service';
 import { tap } from 'rxjs';
 
 @Component({
@@ -44,6 +45,7 @@ import { tap } from 'rxjs';
   ],
 })
 export class UserComponent implements OnInit {
+  readonly install = inject(InstallUiService);
   private _destroyRef = inject(DestroyRef);
   private _router = inject(Router);
   private _dialog = inject(MatDialog);
