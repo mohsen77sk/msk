@@ -13,6 +13,7 @@ import { parseSubmissionError } from '@msk/shared/utils/error-handler';
 import { MskAlertComponent, MskAlertType } from '@msk/shared/ui/alert';
 import { MskSpinnerDirective } from '@msk/shared/directives/spinner';
 import { MskFormFieldErrorDirective } from '@msk/shared/directives/form-field-error';
+import { InstallButtonComponent } from '@msk/mirza/shell/ui/layout';
 import { firstValueFrom } from 'rxjs';
 
 @Component({
@@ -20,6 +21,7 @@ import { firstValueFrom } from 'rxjs';
   templateUrl: './sign-in.component.html',
   encapsulation: ViewEncapsulation.None,
   imports: [
+    InstallButtonComponent,
     FormRoot,
     FormField,
     RouterLink,

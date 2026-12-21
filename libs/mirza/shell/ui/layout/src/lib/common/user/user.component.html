@@ -102,6 +102,14 @@
         </div>
       </div>
     </div>
+    @if (install.state.canInstall()) {
+      <div class="mz-user-panel-profile-list" *transloco="let t">
+        <button type="button" mat-menu-item class="mz-user-panel-profile-item" (click)="install.install()">
+          <mat-icon>install_mobile</mat-icon>
+          <span class="font-medium">{{ t('install.title') }}</span>
+        </button>
+      </div>
+    }
     <div class="mz-user-panel-profile-list" *transloco="let t">
       <div class="mz-user-panel-profile-item" (click)="openLayoutSchemeDialog()" aria-hidden="true">
         <div>
