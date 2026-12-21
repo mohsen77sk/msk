@@ -10,7 +10,7 @@ export const DefaultSalesSortData: MskSortable = { active: 'number', direction: 
 /**
  * Where a sale was created. Set once by the server; a client may only send 'manual' or 'pos'.
  */
-export type SaleSource = 'manual' | 'pos' | 'snappfood';
+export type SaleSource = 'manual' | 'pos' | 'snappfood' | 'digikala' | 'woocommerce';
 
 /**
  * A sale line as stored: the same product can be on several lines with different notes
@@ -114,7 +114,7 @@ export interface ICreateSale {
   clientRequestId?: string;
   clientCreatedAt?: string;
   // Omitted = 'manual'
-  source?: Exclude<SaleSource, 'snappfood'>;
+  source?: Exclude<SaleSource, 'snappfood' | 'digikala' | 'woocommerce'>;
   customerId?: number;
   paymentTypes: { paymentTypeId: number; value: number }[];
   saleItems: ICreateSaleItem[];
