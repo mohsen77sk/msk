@@ -3,75 +3,54 @@
   <div class="content">
     <div class="mx-auto w-full max-w-3xl space-y-6 py-6">
       <a matButton routerLink="/panel/settings/subscription">بازگشت به اشتراک</a>
+      <div class="msk-mat-search-bar">
+        <mat-icon>search</mat-icon>
+        <input
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+          autocomplete="off"
+          placeholder="جستجوی فروشگاه"
+          aria-label="جستجوی فروشگاه"
+        />
+      </div>
       @if (error()) {
         <p class="text-error" role="alert">{{ error() }}</p>
-      }
-      @if (message()) {
-        <p role="status">{{ message() }}</p>
+        <button matButton (click)="load()">تلاش دوباره</button>
       }
       @if (loading()) {
         <p role="status">در حال دریافت فروشگاه‌ها…</p>
       }
-      @if (!loading() && !stores().length) {
-        <button matButton (click)="load()">دریافت دوباره فروشگاه‌ها</button>
-      }
-      <section class="msk-mat-card-outlined p-6">
-        <h2 class="text-title-large mb-4">انتخاب فروشگاه</h2>
-        <div class="msk-group-list">
-          @for (store of stores(); track store.id) {
-            <button
-              class="msk-list-item item-hover w-full text-right"
-              [disabled]="saving()"
-              (click)="select(store)"
-              [attr.aria-pressed]="selected()?.id === store.id"
-            >
-              <span class="msk-list-item-content"
-                ><span>{{ store.name }}</span
-                ><span
-                  >{{ plans[store.plan ?? 'trial'] }} ·
-                  {{ store.endsAt ? date(store.endsAt) : 'بدون تاریخ پایان' }}</span
-                ></span
+      <div class="msk-group-list" aria-label="فروشگاه‌ها" [attr.aria-busy]="loading()">
+        @for (store of filteredStores(); track store.id) {
+          <button class="msk-list-item item-hover w-full text-right" (click)="edit(store)">
+            <span class="msk-list-item-content min-w-0">
+              <span class="break-words">{{ store.name }}</span>
+              <span
+                >{{ plans[store.plan ?? 'trial'] }} · {{ store.endsAt ? date(store.endsAt) : 'بدون تاریخ پایان' }}</span
               >
-              <span>ویرایش</span>
-            </button>
+            </span>
+            <span
+              class="text-label-medium shrink-0 self-center rounded-full px-3 py-1"
+              [attr.data-state]="store.state"
+              [class]="
+                store.state === 'expired'
+                  ? 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200'
+                  : store.state === 'trial' || store.state === 'grace'
+                    ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200'
+                    : 'bg-green-100 text-green-900 dark:bg-green-950 dark:text-green-200'
+              "
+            >
+              {{ labels[store.state] }}
+            </span>
+          </button>
+        } @empty {
+          @if (!loading() && !error()) {
+            <p class="p-4" role="status">
+              {{ search().trim() ? 'فروشگاهی با این نام پیدا نشد.' : 'فروشگاهی وجود ندارد.' }}
+            </p>
           }
-        </div>
-      </section>
-      @if (selected(); as store) {
-        <form class="msk-mat-card-outlined space-y-4 p-6" (ngSubmit)="save()">
-          <h2 class="text-title-large">ویرایش اشتراک {{ store.name }}</h2>
-          <mat-form-field class="w-full"
-            ><mat-label>طرح اشتراک</mat-label>
-            <mat-select name="plan" [ngModel]="plan" (ngModelChange)="changePlan($event)" [disabled]="saving()">
-              <mat-option value="complimentary">هدیه</mat-option><mat-option value="trial">آزمایشی</mat-option>
-              <mat-option value="monthly">ماهانه</mat-option><mat-option value="yearly">سالانه</mat-option>
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field class="w-full"
-            ><mat-label>تاریخ پایان (شمسی)</mat-label>
-            <input matInput name="endsAt" [(ngModel)]="endsAt" [disabled]="saving()" placeholder="۱۴۰۵/۱۰/۰۸" />
-            <mat-hint>خالی یعنی بدون تاریخ؛ فقط طرح هدیه بدون تاریخ، دسترسی نامحدود دارد.</mat-hint>
-          </mat-form-field>
-          <button matButton type="button" [disabled]="saving()" (click)="endsAt = ''">پاک کردن تاریخ پایان</button>
-          <mat-form-field class="w-full"
-            ><mat-label>روزهای اضافه</mat-label>
-            <input
-              matInput
-              name="addDays"
-              [(ngModel)]="addDays"
-              [disabled]="saving()"
-              inputmode="numeric"
-              placeholder="۳۰"
-            />
-            <mat-hint>از تاریخ پایان یا امروز، هرکدام دیرتر باشد، محاسبه می‌شود.</mat-hint>
-          </mat-form-field>
-          <div class="pt-4">
-            <button matButton="filled" type="submit" [disabled]="saving()">
-              {{ saving() ? 'در حال ذخیره…' : 'ذخیره اشتراک' }}
-            </button>
-          </div>
-        </form>
-      }
+        }
+      </div>
     </div>
   </div>
 </div>

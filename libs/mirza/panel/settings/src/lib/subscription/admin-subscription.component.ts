@@ -1,44 +1,53 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
-import { AdminSubscription, AdminSubscriptionUpdate, BillingService } from '@msk/mirza/shell/core/store';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
+import { AdminSubscription, BillingService } from '@msk/mirza/shell/core/store';
+import { MskSnackbarService } from '@msk/shared/services/snack-bar';
 import { finalize } from 'rxjs';
-import { format, isValid, parse } from 'date-fns-jalali';
-import { persianDate, persianDigits } from './subscription-format';
+import { persianDate } from './subscription-format';
+import { AdminSubscriptionDialogComponent } from './admin-subscription-dialog.component';
 
 @Component({
   selector: 'mz-admin-subscription',
-  imports: [FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [FormsModule, RouterLink, MatButtonModule, MatDialogModule, MatIconModule],
   templateUrl: './admin-subscription.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [':host { display: flex; flex: 1; min-width: 0; }'],
 })
 export class AdminSubscriptionComponent {
   private readonly billing = inject(BillingService);
+  private readonly dialog = inject(MatDialog);
+  private readonly snack = inject(MskSnackbarService);
   private readonly destroyRef = inject(DestroyRef);
   readonly stores = signal<AdminSubscription[]>([]);
-  readonly selected = signal<AdminSubscription | null>(null);
+  readonly search = signal('');
+  readonly filteredStores = computed(() => {
+    const normalize = (text: string) => text.replace(/ي/g, 'ی').replace(/ك/g, 'ک').trim().toLocaleLowerCase();
+    const query = normalize(this.search());
+    return this.stores().filter((store) => normalize(store.name).includes(query));
+  });
   readonly loading = signal(false);
-  readonly saving = signal(false);
   readonly error = signal('');
-  readonly message = signal('');
   readonly date = persianDate;
-  readonly digits = persianDigits;
   readonly plans = { trial: 'آزمایشی', monthly: 'ماهانه', yearly: 'سالانه', complimentary: 'هدیه' };
-  plan: NonNullable<AdminSubscriptionUpdate['plan']> = 'trial';
-  endsAt = '';
-  addDays = '';
+  readonly labels = {
+    active: 'فعال',
+    complimentary: 'فعال',
+    trial: 'آزمایشی',
+    grace: 'مهلت تمدید',
+    expired: 'منقضی شده',
+  };
 
   constructor() {
     this.load();
   }
 
   load() {
+    if (this.loading()) return;
     this.loading.set(true);
     this.error.set('');
     this.billing
@@ -53,68 +62,20 @@ export class AdminSubscriptionComponent {
       });
   }
 
-  select(store: AdminSubscription) {
-    this.selected.set(store);
-    this.plan = store.plan ?? 'trial';
-    this.endsAt = store.endsAt ? persianDigits(format(new Date(store.endsAt), 'yyyy/MM/dd')) : '';
-    this.addDays = '';
-    this.error.set('');
-    this.message.set('');
-  }
-
-  changePlan(plan: NonNullable<AdminSubscriptionUpdate['plan']>) {
-    this.plan = plan;
-    if (plan === 'complimentary') this.endsAt = '';
-  }
-
-  save() {
-    const store = this.selected();
-    if (!store || this.saving()) return;
-    this.error.set('');
-    this.message.set('');
-    const ascii = (value: string) => value.replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit))).trim();
-    const update: AdminSubscriptionUpdate = {};
-    if (this.plan !== (store.plan ?? 'trial')) update.plan = this.plan;
-    const originalDate = store.endsAt ? format(new Date(store.endsAt), 'yyyy/MM/dd') : '';
-    const end = ascii(this.endsAt);
-    if (end !== originalDate) {
-      const parsed = parse(end, 'yyyy/MM/dd', new Date());
-      if (end && (!isValid(parsed) || format(parsed, 'yyyy/MM/dd') !== end)) {
-        this.error.set('تاریخ شمسی معتبر با قالب سال/ماه/روز وارد کنید.');
-        return;
-      }
-      update.endsAt = end ? parsed.toISOString() : null;
-    }
-    if (this.addDays.trim()) {
-      const days = Number(ascii(this.addDays));
-      if (!Number.isInteger(days) || days < 1 || days > 36500) {
-        this.error.set('تعداد روز باید عدد صحیح بین ۱ تا ۳۶۵۰۰ باشد.');
-        return;
-      }
-      update.addDays = days;
-    }
-    if (!Object.keys(update).length) {
-      this.message.set('تغییری ثبت نشده است.');
-      return;
-    }
-    this.saving.set(true);
-    this.billing
-      .updateSubscription(store.id, update)
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.saving.set(false)),
-      )
-      .subscribe({
-        next: (saved) => {
-          this.stores.update((stores) => stores.map((item) => (item.id === saved.id ? saved : item)));
-          this.select(saved);
-          this.message.set('اشتراک فروشگاه به‌روز شد.');
-          this.billing
-            .load()
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe({ error: () => undefined });
-        },
-        error: () => this.error.set('ذخیره اشتراک ناموفق بود. دوباره تلاش کنید.'),
+  edit(store: AdminSubscription) {
+    this.dialog
+      .open(AdminSubscriptionDialogComponent, { data: store, direction: 'rtl' })
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((saved: AdminSubscription | undefined) => {
+        if (!saved) return;
+        this.stores.update((stores) => stores.map((item) => (item.id === saved.id ? saved : item)));
+        this.snack.success('اشتراک فروشگاه به‌روز شد.');
+        this.load();
+        this.billing
+          .load()
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({ error: () => undefined });
       });
   }
 }
