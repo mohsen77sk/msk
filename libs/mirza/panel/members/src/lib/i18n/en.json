@@ -36,6 +36,7 @@
       "vendors.manage": "Vendors",
       "expenses.manage": "Expenses",
       "reports.view": "Dashboard and reports",
+      "billing.manage": "Manage subscription and billing",
       "settings.manage": "Store settings, payment types, quick notes and menu",
       "members.manage": "Manage staff and roles"
     }

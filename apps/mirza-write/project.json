@@ -19,7 +19,8 @@
         "assets": [
           {
             "glob": "**/*",
-            "input": "apps/mirza-write/public"
+            "input": "apps/mirza-write/public",
+            "output": "/"
           },
           {
             "glob": "**/*",

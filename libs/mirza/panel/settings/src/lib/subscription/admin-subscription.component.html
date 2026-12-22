@@ -1,0 +1,56 @@
+<div class="page-layout content-scroll" dir="rtl">
+  <div class="header min-h-16 border-b"><h1 class="text-headline-small">مدیریت اشتراک فروشگاه‌ها</h1></div>
+  <div class="content">
+    <div class="mx-auto w-full max-w-3xl space-y-6 py-6">
+      <a matButton routerLink="/panel/settings/subscription">بازگشت به اشتراک</a>
+      <div class="msk-mat-search-bar">
+        <mat-icon>search</mat-icon>
+        <input
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+          autocomplete="off"
+          placeholder="جستجوی فروشگاه"
+          aria-label="جستجوی فروشگاه"
+        />
+      </div>
+      @if (error()) {
+        <p class="text-error" role="alert">{{ error() }}</p>
+        <button matButton (click)="load()">تلاش دوباره</button>
+      }
+      @if (loading()) {
+        <p role="status">در حال دریافت فروشگاه‌ها…</p>
+      }
+      <div class="msk-group-list" aria-label="فروشگاه‌ها" [attr.aria-busy]="loading()">
+        @for (store of filteredStores(); track store.id) {
+          <button class="msk-list-item item-hover w-full text-right" (click)="edit(store)">
+            <span class="msk-list-item-content min-w-0">
+              <span class="break-words">{{ store.name }}</span>
+              <span
+                >{{ plans[store.plan ?? 'trial'] }} · {{ store.endsAt ? date(store.endsAt) : 'بدون تاریخ پایان' }}</span
+              >
+            </span>
+            <span
+              class="text-label-medium shrink-0 self-center rounded-full px-3 py-1"
+              [attr.data-state]="store.state"
+              [class]="
+                store.state === 'expired'
+                  ? 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200'
+                  : store.state === 'trial' || store.state === 'grace'
+                    ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200'
+                    : 'bg-green-100 text-green-900 dark:bg-green-950 dark:text-green-200'
+              "
+            >
+              {{ labels[store.state] }}
+            </span>
+          </button>
+        } @empty {
+          @if (!loading() && !error()) {
+            <p class="p-4" role="status">
+              {{ search().trim() ? 'فروشگاهی با این نام پیدا نشد.' : 'فروشگاهی وجود ندارد.' }}
+            </p>
+          }
+        }
+      </div>
+    </div>
+  </div>
+</div>

@@ -14,8 +14,9 @@ export const AuthGuard: CanActivateFn | CanActivateChildFn = (route, state) => {
         // If the user is not authenticated...
         if (!authenticated) {
           // Redirect to the sign-in page with a redirectUrl param
-          const redirectURL = state.url === '/sign-out' ? '' : `redirectURL=${state.url}`;
-          const urlTree = router.parseUrl(`sign-in?${redirectURL}`);
+          // Encode the whole URL so its own query params (e.g. ?status=ok&ref=…) stay inside redirectURL
+          const queryParams = state.url === '/sign-out' ? {} : { redirectURL: state.url };
+          const urlTree = router.createUrlTree(['/sign-in'], { queryParams });
 
           return of(urlTree);
         }

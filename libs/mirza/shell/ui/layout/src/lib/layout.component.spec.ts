@@ -1,3 +1,6 @@
+import { signal } from '@angular/core';
+import { of } from 'rxjs';
+import { BillingService, StoreService } from '@msk/mirza/shell/core/store';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MSK_LAYOUT_CONFIG } from '@msk/shared/services/config';
@@ -10,7 +13,12 @@ describe('LayoutComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [LayoutComponent],
-      providers: [provideRouter([]), { provide: MSK_LAYOUT_CONFIG, useValue: {} }],
+      providers: [
+        provideRouter([]),
+        { provide: MSK_LAYOUT_CONFIG, useValue: {} },
+        { provide: BillingService, useValue: { status: signal(null), load: jest.fn() } },
+        { provide: StoreService, useValue: { currentStore$: of(null) } },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(LayoutComponent);

@@ -9,7 +9,7 @@
           <mat-icon>menu</mat-icon>
         </button>
         <div class="flex items-center">
-          <img class="me-2 hidden w-6 md:block" src="assets/images/logo/logo.svg" alt="" />
+          <img class="me-2 hidden w-6 md:block" src="assets/brand/logo.svg" alt="" />
           <span class="text-title-large mt-1" *transloco="let t">{{ t('mz-app-name') }}</span>
         </div>
       </div>
@@ -40,7 +40,7 @@
       <ng-container mskVerticalNavigationHeader>
         @if (isScreenSmall()) {
           <div class="relative flex h-16 w-full flex-[0_0_auto] items-center border-b px-7 py-4">
-            <img class="me-2 w-6" src="assets/images/logo/logo.svg" alt="logo" />
+            <img class="me-2 w-6" src="assets/brand/logo.svg" alt="logo" />
             <span class="text-title-medium leading-6" *transloco="let t">{{ t('mz-app-name') }}</span>
           </div>
         }
@@ -52,7 +52,13 @@
       <div
         class="bg-surface md:shadow-level-1 md:rounded-large rounded-t-large flex w-full flex-auto flex-col overflow-hidden"
       >
-        <router-outlet></router-outlet>
+        @if (reportAccess.pending()) {
+          <p class="p-6" role="status">در حال دریافت اطلاعات اشتراک…</p>
+        } @else if (reportAccess.blocked()) {
+          <mz-subscription-report-notice />
+        } @else {
+          <router-outlet></router-outlet>
+        }
       </div>
     </div>
   </div>

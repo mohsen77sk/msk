@@ -33,6 +33,7 @@ describe('NavigationService', () => {
           { id: 'panel.dashboard', type: 'basic', link: '/panel/dashboard' },
           { id: 'panel.sales', type: 'basic', link: '/panel/sales' },
           { id: 'panel.pos', type: 'basic', link: '/pos' },
+          { id: 'panel.subscription', type: 'basic', link: '/panel/settings/subscription' },
           { id: 'panel.members', type: 'basic', link: '/panel/members' },
         ],
       },
@@ -48,5 +49,13 @@ describe('NavigationService', () => {
 
     const visible = await firstValueFrom(service.navigation$);
     expect(visible[0].children?.map((item) => item.id)).toEqual(['panel.sales', 'panel.pos']);
+    access.load().subscribe();
+    http.expectOne('https://api.test/store-member/me').flush({
+      role: { id: 2, key: 'manager', name: 'مدیر' },
+      permissions: ['settings.manage'],
+    });
+    const settingsNavigation = await firstValueFrom(service.navigation$);
+    expect(settingsNavigation[0].children?.map((item) => item.id)).toEqual(['panel.sales', 'panel.subscription']);
+    http.verify();
   });
 });

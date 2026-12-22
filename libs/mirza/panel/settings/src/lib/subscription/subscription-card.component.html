@@ -1,0 +1,57 @@
+<section
+  class="bg-surface-container border-outline-variant rounded-2xl border p-5"
+  aria-labelledby="subscription-card-title"
+  dir="rtl"
+>
+  <div class="flex flex-wrap items-center gap-3">
+    <div
+      class="bg-primary-container text-on-primary-container flex size-12 shrink-0 items-center justify-center rounded-xl"
+    >
+      <mat-icon>workspace_premium</mat-icon>
+    </div>
+    <h2 id="subscription-card-title" class="text-title-large grow">اشتراک میرزا</h2>
+    @if (status(); as subscription) {
+      <span
+        class="text-label-medium rounded-full px-3 py-1"
+        [attr.data-state]="subscription.state"
+        [class]="
+          subscription.state === 'expired'
+            ? 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200'
+            : subscription.state === 'trial' || subscription.state === 'grace'
+              ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200'
+              : 'bg-green-100 text-green-900 dark:bg-green-950 dark:text-green-200'
+        "
+        >{{ labels[subscription.state] }}</span
+      >
+    }
+  </div>
+  <p class="text-body-medium text-on-surface-variant my-4" aria-live="polite">
+    @if (status(); as subscription) {
+      @switch (subscription.state) {
+        @case ('complimentary') {
+          پلن رایگان ویژه
+        }
+        @case ('active') {
+          {{ subscription.plan ? plans[subscription.plan] : 'اشتراک' }} — فعال تا {{ date(subscription.endsAt) }}
+        }
+        @case ('trial') {
+          دوره‌ی آزمایشی
+          @if (subscription.daysLeft !== null) {
+            — {{ digits('' + subscription.daysLeft) }} روز مانده
+          }
+        }
+        @case ('grace') {
+          مهلت تمدید — پایان اشتراک: {{ date(subscription.endsAt) }}
+        }
+        @case ('expired') {
+          منقضی شده
+        }
+      }
+    } @else if (status() === undefined) {
+      در حال دریافت اطلاعات اشتراک…
+    } @else {
+      دریافت وضعیت اشتراک ممکن نشد.
+    }
+  </p>
+  <a matButton="filled" class="w-full" routerLink="/panel/settings/subscription">مدیریت اشتراک</a>
+</section>

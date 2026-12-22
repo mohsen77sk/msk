@@ -1,0 +1,48 @@
+<h2 matDialogTitle>ویرایش اشتراک {{ store.name }}</h2>
+<div matDialogContent>
+  <form class="flex flex-auto flex-col gap-y-2" (ngSubmit)="save()" #formNode>
+    @if (error()) {
+      <msk-alert class="mb-4" appearance="outline" [showIcon]="false" type="error" role="alert">{{
+        error()
+      }}</msk-alert>
+    }
+    @if (message()) {
+      <p role="status">{{ message() }}</p>
+    }
+    <mat-form-field>
+      <mat-label>طرح اشتراک</mat-label>
+      <mat-select name="plan" [ngModel]="plan" (ngModelChange)="changePlan($event)" [disabled]="saving()" required>
+        <mat-option value="complimentary">هدیه</mat-option>
+        <mat-option value="trial">آزمایشی</mat-option>
+        <mat-option value="monthly">ماهانه</mat-option>
+        <mat-option value="yearly">سالانه</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>تاریخ پایان (شمسی)</mat-label>
+      <input matInput name="endsAt" [(ngModel)]="endsAt" [disabled]="saving()" placeholder="۱۴۰۵/۱۰/۰۸" />
+      <mat-hint>خالی یعنی بدون تاریخ؛ فقط طرح هدیه بدون تاریخ، دسترسی نامحدود دارد.</mat-hint>
+    </mat-form-field>
+    <button matButton type="button" class="self-start" [disabled]="saving()" (click)="endsAt = ''">
+      پاک کردن تاریخ پایان
+    </button>
+    <mat-form-field>
+      <mat-label>روزهای اضافه</mat-label>
+      <input matInput name="addDays" [(ngModel)]="addDays" [disabled]="saving()" inputmode="numeric" placeholder="۳۰" />
+      <mat-hint>از تاریخ پایان یا امروز، هرکدام دیرتر باشد، محاسبه می‌شود.</mat-hint>
+    </mat-form-field>
+  </form>
+</div>
+<div matDialogActions>
+  <button matButton type="button" [disabled]="saving()" matDialogClose>انصراف</button>
+  <button
+    matButton
+    type="submit"
+    [disabled]="saving()"
+    [mskSpinner]="saving()"
+    (click)="formNode.requestSubmit()"
+    aria-label="ذخیره اشتراک"
+  >
+    {{ saving() ? '' : 'ذخیره' }}
+  </button>
+</div>

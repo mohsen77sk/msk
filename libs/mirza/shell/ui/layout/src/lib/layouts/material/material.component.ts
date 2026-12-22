@@ -1,3 +1,5 @@
+import { SubscriptionReportAccessService } from '../../common/subscription-report-access.service';
+import { SubscriptionReportNoticeComponent } from '../../common/subscription-report-notice.component';
 import { Component, DestroyRef, OnInit, ViewEncapsulation, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterOutlet } from '@angular/router';
@@ -16,6 +18,7 @@ import { UserComponent } from '../../common/user/user.component';
   templateUrl: './material.component.html',
   encapsulation: ViewEncapsulation.None,
   imports: [
+    SubscriptionReportNoticeComponent,
     RouterOutlet,
     MatIconModule,
     MatButtonModule,
@@ -26,6 +29,8 @@ import { UserComponent } from '../../common/user/user.component';
   ],
 })
 export class LayoutMaterialComponent implements OnInit {
+  readonly reportAccess = inject(SubscriptionReportAccessService);
+
   private _destroyRef = inject(DestroyRef);
   private _navigationService = inject(NavigationService);
   private _mskNavigationService = inject(MskNavigationService);

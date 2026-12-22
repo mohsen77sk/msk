@@ -25,6 +25,8 @@ import { PhoneDialogComponent } from './common/phone-dialog/phone-dialog.compone
 import { PostalCodeDialogComponent } from './common/postal-code-dialog/postal-code-dialog.component';
 import { AddressDialogComponent } from './common/address-dialog/address-dialog.component';
 
+import { SubscriptionCardComponent } from './subscription/subscription-card.component';
+
 import { ReceiptFooterDialogComponent } from './common/receipt-footer-dialog/receipt-footer-dialog.component';
 
 @Component({
@@ -33,6 +35,7 @@ import { ReceiptFooterDialogComponent } from './common/receipt-footer-dialog/rec
   encapsulation: ViewEncapsulation.None,
   imports: [
     RouterLink,
+    SubscriptionCardComponent,
     TranslocoDirective,
     MatIconModule,
     MatRippleModule,
