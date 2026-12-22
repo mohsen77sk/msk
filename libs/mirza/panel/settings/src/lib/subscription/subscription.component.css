@@ -1,0 +1,63 @@
+:host {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.subscription-status {
+  border-inline-start: 4px solid;
+}
+.subscription-status[data-state='trial'] {
+  background: #fff8e6;
+  border-color: #b7791f;
+  color: #744b10;
+}
+.subscription-status[data-state='active'] {
+  background: #eaf6ee;
+  border-color: #287342;
+  color: #205c35;
+}
+.subscription-status[data-state='complimentary'] {
+  background: #f0edfc;
+  border-color: #7056a8;
+  color: #513b80;
+}
+.subscription-status[data-state='grace'] {
+  background: #fff0e6;
+  border-color: #b65c21;
+  color: #8b4519;
+}
+.subscription-status[data-state='expired'] {
+  background: #fff0f0;
+  border-color: #ba1a1a;
+  color: #930a0a;
+}
+.plan-card {
+  display: flex;
+  flex-direction: column;
+}
+.plan-card.yearly {
+  border: 2px solid var(--mat-sys-primary);
+}
+.plan-card button {
+  margin-top: auto;
+  width: 100%;
+}
+.plan-badge {
+  min-height: 32px;
+  margin-bottom: 12px;
+}
+.plan-badge span {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 16px;
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+}
+.result-icon {
+  color: #287342;
+  margin-bottom: 12px;
+}
+
+.compare-at-price {
+  color: var(--mat-sys-on-surface-variant);
+}

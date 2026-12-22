@@ -1,3 +1,4 @@
+import { SubscriptionBannerComponent } from './common/subscription-banner.component';
 import { Component, OnInit, Renderer2, ViewEncapsulation, inject, DOCUMENT, computed, effect } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 
@@ -17,7 +18,13 @@ import { LayoutMaterialComponent } from './layouts/material/material.component';
   templateUrl: './layout.component.html',
   styleUrl: './layout.component.css',
   encapsulation: ViewEncapsulation.None,
-  imports: [BidiModule, MskLoadingBarComponent, LayoutEmptyComponent, LayoutMaterialComponent],
+  imports: [
+    SubscriptionBannerComponent,
+    BidiModule,
+    MskLoadingBarComponent,
+    LayoutEmptyComponent,
+    LayoutMaterialComponent,
+  ],
 })
 export class LayoutComponent implements OnInit {
   private _router = inject(Router);

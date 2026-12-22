@@ -1,0 +1,140 @@
+<div class="page-layout content-scroll" dir="rtl">
+  <div class="header min-h-16 border-b">
+    <h1 class="text-headline-small">اشتراک فروشگاه</h1>
+  </div>
+  <div class="content">
+    <div class="mx-auto w-full max-w-3xl space-y-6 py-6">
+      @if (user()?.isSuperAdmin) {
+        <a matButton routerLink="/panel/settings/subscription/admin"
+          ><mat-icon>admin_panel_settings</mat-icon>مدیریت اشتراک فروشگاه‌ها</a
+        >
+      }
+      @if (loading()) {
+        <p role="status">در حال دریافت اطلاعات اشتراک…</p>
+      }
+      @if (error()) {
+        <div role="alert" class="text-error rounded-xl border p-4">
+          <p>{{ error() }}</p>
+          <button matButton (click)="reload()">تلاش دوباره</button>
+        </div>
+      }
+      @if (isResult && !loading() && !error()) {
+        <section class="msk-mat-card-outlined p-6" aria-live="polite">
+          <mat-icon class="result-icon" [class.text-error]="!confirmed()">{{
+            confirmed() ? 'check_circle' : 'error_outline'
+          }}</mat-icon>
+          @if (confirmed()) {
+            <h2 class="text-title-large">پرداخت با موفقیت انجام شد</h2>
+            <p class="mt-3">اشتراک فروشگاه تمدید شد.</p>
+            <p>
+              شماره پیگیری: <b dir="ltr">{{ digits(ref) }}</b>
+            </p>
+            <p>تاریخ پایان جدید: {{ date(billing.status()?.endsAt) }}</p>
+          } @else {
+            <h2 class="text-title-large">پرداخت تأیید نشد</h2>
+            <p class="my-3">
+              پرداخت لغو شده یا تأیید آن کامل نشده است. پیش از پرداخت دوباره، سابقه پرداخت‌ها را بررسی کنید.
+            </p>
+            <button matButton (click)="reload()">بررسی دوباره</button>
+          }
+          <a matButton routerLink="/panel/settings/subscription">بازگشت به اشتراک و تلاش دوباره</a>
+        </section>
+      }
+      @if (billing.status(); as status) {
+        <section class="msk-mat-card-outlined subscription-status p-6" [attr.data-state]="status.state">
+          <div class="flex items-center gap-3">
+            <mat-icon>{{ stateIcons[status.state] }}</mat-icon>
+            <h2 class="text-title-large">{{ stateLabels[status.state] }}</h2>
+          </div>
+          <p class="mt-3">
+            پایان اشتراک: {{ status.state === 'complimentary' ? 'بدون تاریخ پایان' : date(status.endsAt) }}
+          </p>
+          @if (status.state === 'complimentary') {
+            <p class="mt-2">همه امکانات بدون محدودیت زمانی در دسترس شماست.</p>
+          } @else if (status.daysLeft !== null && status.daysLeft > 0) {
+            <p>{{ number(status.daysLeft) }} روز باقی مانده</p>
+          } @else if (status.state === 'grace') {
+            <p class="text-error mt-2">اشتراک به پایان رسیده است. در مهلت تمدید، همه امکانات در دسترس شماست.</p>
+          } @else {
+            <p class="text-error mt-2">برای ثبت فروش، خرید یا هزینه جدید و مشاهده گزارش‌ها اشتراک را تمدید کنید.</p>
+          }
+          @if (status.plan) {
+            <p class="mt-2">طرح فعلی: {{ planLabels[status.plan] }}</p>
+          }
+        </section>
+        @if (status.state === 'complimentary') {
+          <p>با خرید طرح، اشتراک هدیه به طرح انتخابی تبدیل می‌شود و دوره پرداختی از امروز آغاز خواهد شد.</p>
+        } @else {
+          <p>ماه اول از زمان ساخت فروشگاه رایگان است. تمدید زودتر، روزهای باقی‌مانده اشتراک شما را حفظ می‌کند.</p>
+        }
+        <div class="grid gap-4 sm:grid-cols-2">
+          @for (plan of status.plans; track plan.id) {
+            <section class="msk-mat-card-outlined plan-card p-6" [class.yearly]="plan.id === 'yearly'">
+              <div class="plan-badge">
+                @if (plan.id === 'yearly') {
+                  <span>۲ ماه رایگان</span>
+                }
+              </div>
+              <h2 class="text-title-large">اشتراک {{ planLabels[plan.id] }}</h2>
+              @if (plan.compareAtRial) {
+                <p class="compare-at-price mt-4">
+                  <s>{{ number(plan.compareAtRial / 10) }} تومان</s>
+                </p>
+              }
+              <p class="text-headline-small my-4">
+                {{ number(plan.amountRial / 10) }} <span class="text-body-medium">تومان</span>
+              </p>
+              <p class="mb-4">{{ number(plan.months) }} ماه تمدید اشتراک</p>
+              <button
+                [matButton]="plan.id === 'yearly' ? 'filled' : 'outlined'"
+                [disabled]="paying() || !access.can('billing.manage')"
+                (click)="pay(plan.id)"
+              >
+                {{ paying() ? 'در حال اتصال به درگاه…' : 'پرداخت و تمدید' }}
+              </button>
+            </section>
+          }
+        </div>
+        @if (!access.can('billing.manage')) {
+          <p>برای تمدید اشتراک با مالک یا مدیر فروشگاه تماس بگیرید.</p>
+        }
+      }
+      @if (access.can('billing.manage')) {
+        <section>
+          <h2 class="text-title-large mb-4">سابقه پرداخت‌ها</h2>
+          @if (historyError()) {
+            <p class="text-error">دریافت سابقه پرداخت‌ها ناموفق بود.</p>
+            <button matButton (click)="reload()">تلاش دوباره</button>
+          } @else if (payments().length) {
+            <div class="overflow-x-auto rounded-xl border">
+              <table class="w-full text-right">
+                <thead class="bg-surface-container">
+                  <tr>
+                    <th class="p-3" scope="col">تاریخ</th>
+                    <th class="p-3" scope="col">طرح</th>
+                    <th class="p-3" scope="col">مبلغ (تومان)</th>
+                    <th class="p-3" scope="col">وضعیت</th>
+                    <th class="p-3" scope="col">پیگیری</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (payment of payments(); track payment.id) {
+                    <tr class="border-t">
+                      <td class="p-3 whitespace-nowrap">{{ date(payment.createdAt) }}</td>
+                      <td class="p-3">{{ planLabels[payment.plan] }}</td>
+                      <td class="p-3">{{ number(payment.amountRial / 10) }}</td>
+                      <td class="p-3">{{ paymentLabels[payment.status] }}</td>
+                      <td class="p-3" dir="ltr">{{ digits(payment.refId) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else if (!loading()) {
+            <p>هنوز پرداختی ثبت نشده است.</p>
+          }
+        </section>
+      }
+    </div>
+  </div>
+</div>

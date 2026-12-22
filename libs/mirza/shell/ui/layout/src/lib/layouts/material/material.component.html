@@ -52,7 +52,13 @@
       <div
         class="bg-surface md:shadow-level-1 md:rounded-large rounded-t-large flex w-full flex-auto flex-col overflow-hidden"
       >
-        <router-outlet></router-outlet>
+        @if (reportAccess.pending()) {
+          <p class="p-6" role="status">در حال دریافت اطلاعات اشتراک…</p>
+        } @else if (reportAccess.blocked()) {
+          <mz-subscription-report-notice />
+        } @else {
+          <router-outlet></router-outlet>
+        }
       </div>
     </div>
   </div>

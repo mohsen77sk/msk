@@ -16,6 +16,7 @@ export const STORE_PERMISSIONS = [
   'expenses.manage',
   'reports.view',
   'settings.manage',
+  'billing.manage',
   'members.manage',
 ] as const;
 
