@@ -151,6 +151,8 @@ export class SalesCardDetailsComponent implements OnInit {
     manual: 'edit_note',
     pos: 'point_of_sale',
     snappfood: 'delivery_dining',
+    digikala: 'storefront',
+    woocommerce: 'language',
   };
 
   form!: FormGroup<ISalesForm>;

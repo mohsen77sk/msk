@@ -38,7 +38,9 @@
     "sources": {
       "manual": "Manual",
       "pos": "POS",
-      "snappfood": "Snappfood"
+      "snappfood": "Snappfood",
+      "digikala": "Digikala",
+      "woocommerce": "Website"
     },
     "snappfoodOrderId": "Snappfood order ID",
     "createdBy": "Created by"
