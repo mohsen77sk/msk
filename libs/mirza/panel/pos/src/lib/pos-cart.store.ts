@@ -2,7 +2,7 @@ import { UnsavedWorkRegistry } from '@msk/shared/utils/service-worker';
 import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
 import { StoreService } from '@msk/mirza/shell/core/store';
 import { PaymentType } from '@msk/mirza/panel/payment-types';
-import { ICreateSale } from '@msk/mirza/panel/sales';
+import { ICreateSale, SaleDiscountMode, normalizeDiscountPercent } from '@msk/mirza/panel/sales';
 import { QuickNote, SALE_LINE_NOTE_MAX_LENGTH, joinSaleLineNote } from '@msk/mirza/panel/quick-notes';
 import {
   LEGACY_POS_QUICK_NOTE_LABELS,
@@ -28,6 +28,9 @@ export class PosCartStore {
   readonly selectedLineId = signal<number | null>(null);
   readonly customer = signal<PosSelectedCustomer | null>(null);
   readonly discountInput = signal(0);
+  readonly discountMode = signal<SaleDiscountMode>('amount');
+  private readonly _discountPercent = signal<number | null>(null);
+  readonly discountPercent = this._discountPercent.asReadonly();
   readonly note = signal('');
 
   // Payment
@@ -43,7 +46,11 @@ export class PosCartStore {
 
   // Derived
   readonly subtotal = computed(() => this.lines().reduce((sum, line) => sum + this.lineTotal(line), 0));
-  readonly discount = computed(() => Math.min(Math.max(this.discountInput() || 0, 0), this.subtotal()));
+  readonly discount = computed(() =>
+    this.discountMode() === 'percent'
+      ? Math.round((this.subtotal() * (this.discountPercent() ?? 0)) / 100)
+      : Math.min(Math.max(this.discountInput() || 0, 0), this.subtotal()),
+  );
   readonly total = computed(() => this.subtotal() - this.discount());
   readonly unitCount = computed(() => this.lines().reduce((sum, line) => sum + line.quantity, 0));
   // All lines of a product together
@@ -258,6 +265,10 @@ export class PosCartStore {
   // @ Payment
   // -----------------------------------------------------------------------------------------------------
 
+  setDiscountPercent(value: number | null): void {
+    this._discountPercent.set(normalizeDiscountPercent(value));
+  }
+
   /**
    * Payment types of the store; keeps a restored choice if it still exists, else the default
    * @param paymentTypes
@@ -358,6 +369,8 @@ export class PosCartStore {
     this.selectedLineId.set(null);
     this.customer.set(null);
     this.discountInput.set(0);
+    this.discountMode.set('amount');
+    this._discountPercent.set(null);
     this.note.set('');
     this.closeSplit();
     this._save(this._snapshot());
@@ -430,6 +443,8 @@ export class PosCartStore {
       selectedLineId: this.selectedLineId(),
       customer: this.customer(),
       discount: this.discountInput(),
+      discountMode: this.discountMode(),
+      discountPercent: this.discountPercent(),
       note: this.note(),
       paymentMode: this.paymentMode(),
       paymentTypeId: this.paymentTypeId(),
@@ -468,6 +483,8 @@ export class PosCartStore {
     this.selectedLineId.set(this.lines().some((line) => line.id === selectedLineId) ? selectedLineId : null);
     this.customer.set(state.customer ?? null);
     this.discountInput.set(state.discount ?? 0);
+    this.discountMode.set(state.discountMode === 'percent' ? 'percent' : 'amount');
+    this.setDiscountPercent(state.discountPercent ?? null);
     this.note.set(state.note ?? '');
     this.paymentMode.set(state.paymentMode === 'split' ? 'split' : 'single');
     this.paymentTypeId.set(state.paymentTypeId ?? null);

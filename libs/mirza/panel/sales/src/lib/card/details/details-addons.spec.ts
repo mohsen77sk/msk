@@ -113,6 +113,40 @@ describe('Editing sales with add-ons', () => {
     );
   });
 
+  it('applies percent before tax and delivery and submits an amount after edits', () => {
+    TestBed.inject(MAT_DIALOG_DATA).item.set(new SaleInvoice({ ...saved, tax: 15, deliveryFee: 25 }));
+    component.setDiscountMode('percent');
+    component.setDiscountPercent(12.5, document.createElement('input'));
+    expect(component.form.controls.discount.value).toBe(30);
+    expect(component.form.controls.total.value).toBe(250);
+    component.saleItems.at(0).controls.quantity.setValue(3);
+    expect(component.form.controls.discount.value).toBe(45);
+    expect(component.form.controls.total.value).toBe(355);
+    component.saveAndClose();
+    expect(sales.updateSaleInvoice).toHaveBeenCalledWith(
+      expect.objectContaining({ discount: 45, total: 355, paymentTypes: [{ paymentTypeId: 1, value: 355 }] }),
+    );
+    const submitted = (sales.updateSaleInvoice as jest.Mock).mock.calls[0][0];
+    expect(submitted).not.toHaveProperty('discountPercent');
+  });
+
+  it('clamps percentages, limits precision, handles empty input and restores amount validation', () => {
+    const input = document.createElement('input');
+    component.setDiscountMode('percent');
+    component.setDiscountPercent(101, input);
+    expect(input.value).toBe('100');
+    expect(component.form.controls.discount.value).toBe(240);
+    component.setDiscountPercent(12.56, input);
+    expect(input.value).toBe('12.6');
+    expect(component.form.controls.discount.value).toBe(30);
+    component.setDiscountPercent(null, input);
+    expect(component.form.controls.discount.value).toBe(0);
+    component.setDiscountMode('amount');
+    expect(component.form.controls.discount.value).toBe(10);
+    component.form.controls.discount.setValue(241);
+    expect(component.form.controls.discount.hasError('discountExceedsSubtotal')).toBe(true);
+  });
+
   it('adds and removes priced chips without changing free text or the saved base price', () => {
     const line = component.saleItems.at(0);
     const note = new QuickNote({ id: 10, label: 'خامه', price: 30 });

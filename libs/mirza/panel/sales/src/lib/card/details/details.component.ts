@@ -18,6 +18,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatRippleModule } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -58,6 +59,8 @@ import {
 } from '@msk/shared/utils/error-handler';
 import { catchError, combineLatest, EMPTY, filter, forkJoin, map, of, startWith, switchMap, tap } from 'rxjs';
 import { SalesService } from '../../sales.service';
+import { SaleDiscountMode, normalizeDiscountPercent } from '../../sale-discount';
+import { DiscountNumberPipe } from '../../discount-number.pipe';
 import {
   ICreateSaleInvoice,
   IPaymentTypeForm,
@@ -102,6 +105,8 @@ function customerPickedValidator(control: AbstractControl): ValidationErrors | n
     MatInputModule,
     MatRippleModule,
     MatButtonModule,
+    MatButtonToggleModule,
+    DiscountNumberPipe,
     MatDialogModule,
     MatSelectModule,
     MatTooltipModule,
@@ -157,6 +162,9 @@ export class SalesCardDetailsComponent implements OnInit {
 
   form!: FormGroup<ISalesForm>;
   formErrors: FormError = {};
+  readonly discountMode = signal<SaleDiscountMode>('amount');
+  readonly discountPercent = signal<number | null>(null);
+  private _amountDiscount = 0;
   paymentTypeDSList: MskDataSource<PaymentType>[] = [];
   productDSList: MskDataSource<Product>[] = [];
   private _lineProductIds = new WeakMap<FormGroup<ISaleItemForm>, number>();
@@ -285,6 +293,9 @@ export class SalesCardDetailsComponent implements OnInit {
     ])
       .pipe(takeUntilDestroyed(this._destroyRef))
       .subscribe(() => {
+        if (this.discountMode() === 'percent') {
+          this.form.controls.discount.setValue(this._percentDiscountAmount(), { emitEvent: false });
+        }
         // The discount limit follows the lines
         this.form.controls.discount.updateValueAndValidity({ emitEvent: false });
         const total = this._computedTotal();
@@ -302,6 +313,22 @@ export class SalesCardDetailsComponent implements OnInit {
   // -----------------------------------------------------------------------------------------------------
   // @ Public methods
   // -----------------------------------------------------------------------------------------------------
+
+  setDiscountMode(mode: SaleDiscountMode): void {
+    if (mode === this.discountMode()) return;
+    if (mode === 'percent') this._amountDiscount = this.form.controls.discount.value ?? 0;
+    this.discountMode.set(mode);
+    this.form.controls.discount.setValue(mode === 'percent' ? this._percentDiscountAmount() : this._amountDiscount);
+    this.form.markAsDirty();
+  }
+
+  setDiscountPercent(value: number | null, input: HTMLInputElement): void {
+    const percent = normalizeDiscountPercent(value);
+    this.discountPercent.set(percent);
+    if (percent !== value) input.value = percent?.toString() ?? '';
+    this.form.controls.discount.setValue(this._percentDiscountAmount());
+    this.form.markAsDirty();
+  }
 
   /**
    * Sum of the line totals, before discount, tax and delivery fee
@@ -765,6 +792,10 @@ export class SalesCardDetailsComponent implements OnInit {
   // -----------------------------------------------------------------------------------------------------
   // @ Private methods
   // -----------------------------------------------------------------------------------------------------
+
+  private _percentDiscountAmount(): number {
+    return Math.round((this.itemsSubtotal() * (this.discountPercent() ?? 0)) / 100);
+  }
 
   /**
    * Computed total, as the server checks it: sum of saleItems.total - discount + tax + delivery fee
