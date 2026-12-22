@@ -89,6 +89,13 @@
         "type": "basic",
         "icon": "manage_accounts",
         "link": "/panel/members"
+      },
+      {
+        "id": "panel.subscription",
+        "title": "اشتراک",
+        "type": "basic",
+        "icon": "workspace_premium",
+        "link": "/panel/settings/subscription"
       }
     ]
   }
