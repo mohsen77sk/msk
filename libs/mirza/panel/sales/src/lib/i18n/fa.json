@@ -38,7 +38,9 @@
     "sources": {
       "manual": "دستی",
       "pos": "POS",
-      "snappfood": "اسنپ‌فود"
+      "snappfood": "اسنپ‌فود",
+      "digikala": "دیجی‌کالا",
+      "woocommerce": "سایت"
     },
     "snappfoodOrderId": "شماره سفارش اسنپ‌فود",
     "createdBy": "ثبت‌کننده"
