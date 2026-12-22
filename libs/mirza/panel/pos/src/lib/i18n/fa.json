@@ -50,8 +50,8 @@
     "discount-amount": "مبلغ",
     "discount-percent": "درصد",
     "percent-symbol": "٪",
-    "discount-preview": "{{percent}}٪ = {{value}} تخفیف",
-    "discount-percent-value": "تخفیف {{percent}}٪ ({{value}})"
+    "discount-preview": "\u2066{{percent}}٪\u2069 = {{value}} تخفیف",
+    "discount-percent-value": "تخفیف \u2066{{percent}}٪\u2069 ({{value}})"
   },
   "shortcuts": {
     "toggle": "میانبرهای صفحه‌کلید",

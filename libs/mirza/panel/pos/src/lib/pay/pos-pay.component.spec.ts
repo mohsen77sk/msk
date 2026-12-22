@@ -53,19 +53,21 @@ describe('POS percentage discount control', () => {
     await fixture.whenStable();
   }
 
-  it('offers one toggle and shows Persian percentage, Toman conversion and live payable total', async () => {
+  it('offers one toggle and shows Latin digits, Toman conversion and only the footer payable total', async () => {
     await selectPercent();
     expect(cart.discountMode()).toBe('percent');
     await enterPercent('10');
     const preview: HTMLElement = fixture.nativeElement.querySelector('[aria-live="polite"]');
     const text = preview.textContent!.replace(/[\u2066-\u2069]/g, '');
-    expect(text).toContain('۱۰٪ = ۴۵٬۰۰۰ تومان تخفیف');
-    expect(text).toContain('۴۰۵٬۰۰۰ تومان');
+    expect(text).toContain('10٪ = 45,000 تومان تخفیف');
+    expect(text).not.toContain('مبلغ قابل پرداخت');
+    expect(fixture.nativeElement.querySelector('.mz-pos-pay-total').textContent).toContain('405,000');
+    expect(fixture.nativeElement.textContent.match(/مبلغ قابل پرداخت/g)).toHaveLength(1);
     fixture.componentInstance.toggle('discount');
     fixture.detectChanges();
     expect(
       fixture.nativeElement.querySelector('.mz-pos-pay-link').textContent.replace(/[\u2066-\u2069]/g, ''),
-    ).toContain('تخفیف ۱۰٪ (۴۵٬۰۰۰)');
+    ).toContain('تخفیف 10٪ (45,000)');
   });
 
   it('accepts decimal input and visibly clamps even repeated out-of-range entries', async () => {
@@ -73,6 +75,7 @@ describe('POS percentage discount control', () => {
     await enterPercent('10');
     await enterPercent('10.5');
     expect(cart.discountPercent()).toBe(10.5);
+    expect(fixture.nativeElement.querySelector('[aria-live="polite"]').textContent).toContain('10.5٪');
     expect((await enterPercent('101')).value).toBe('100');
     expect((await enterPercent('101')).value).toBe('100');
     expect((await enterPercent('12.56')).value).toBe('12.6');
