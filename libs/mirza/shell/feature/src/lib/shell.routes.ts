@@ -144,6 +144,10 @@ export const routes: Route[] = [
             loadChildren: () => import('@msk/mirza/panel/members').then((r) => r.routes),
           },
           {
+            path: 'settings/subscription',
+            loadChildren: () => import('@msk/mirza/panel/settings').then((r) => r.billingRoutes),
+          },
+          {
             path: 'settings',
             resolve: { access: storePageResolver('/panel/settings') },
             loadChildren: () => import('@msk/mirza/panel/settings').then((r) => r.routes),

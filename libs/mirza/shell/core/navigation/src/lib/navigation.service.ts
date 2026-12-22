@@ -51,7 +51,11 @@ export class NavigationService {
    */
   private _withoutClosedPages(items: Navigation): Navigation {
     return items
-      .filter((item) => !item.link || this._storeAccessService.canOpen(item.link))
+      .filter((item) => {
+        // Keep billing routes accessible to members, but show this entry alongside settings only.
+        const link = item.link === '/panel/settings/subscription' ? '/panel/settings' : item.link;
+        return !link || this._storeAccessService.canOpen(link);
+      })
       .map((item) => (item.children ? { ...item, children: this._withoutClosedPages(item.children) } : item));
   }
 }

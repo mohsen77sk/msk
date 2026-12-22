@@ -1,5 +1,6 @@
 mz-layout {
   display: flex;
+  flex-direction: column;
   flex: 1 1 auto;
   width: 100%;
   max-width: 100%;
@@ -22,4 +23,9 @@ mz-layout {
       width: 100%;
     }
   }
+}
+
+mz-layout > mz-subscription-banner {
+  display: block;
+  flex: 0 0 auto;
 }
