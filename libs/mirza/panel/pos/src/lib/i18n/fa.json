@@ -45,7 +45,13 @@
     "balanced": "تراز است ✓",
     "payable": "مبلغ قابل پرداخت",
     "submit": "ثبت — {{type}}",
-    "split": "ترکیبی"
+    "split": "ترکیبی",
+    "discount-mode": "نوع تخفیف",
+    "discount-amount": "مبلغ",
+    "discount-percent": "درصد",
+    "percent-symbol": "٪",
+    "discount-preview": "{{percent}}٪ = {{value}} تخفیف",
+    "discount-percent-value": "تخفیف {{percent}}٪ ({{value}})"
   },
   "shortcuts": {
     "toggle": "میانبرهای صفحه‌کلید",

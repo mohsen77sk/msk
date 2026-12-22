@@ -576,6 +576,7 @@ mz-pos-pay {
 
 .mz-pos-pay-links {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
 }

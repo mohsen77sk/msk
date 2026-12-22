@@ -45,7 +45,13 @@
     "balanced": "Balanced ✓",
     "payable": "Amount due",
     "submit": "Submit — {{type}}",
-    "split": "Split"
+    "split": "Split",
+    "discount-mode": "Discount mode",
+    "discount-amount": "Amount",
+    "discount-percent": "Percent",
+    "percent-symbol": "%",
+    "discount-preview": "{{percent}}% = {{value}} discount",
+    "discount-percent-value": "Discount {{percent}}% ({{value}})"
   },
   "shortcuts": {
     "toggle": "Keyboard shortcuts",

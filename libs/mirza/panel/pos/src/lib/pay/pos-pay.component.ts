@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, inject
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatRippleModule } from '@angular/material/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { MskCurrencyPipe } from '@msk/shared/pipes/currency';
@@ -10,6 +11,7 @@ import { MskSpinnerDirective } from '@msk/shared/directives/spinner';
 import { MskAutoFocusDirective } from '@msk/shared/directives/autoFocus';
 import { MskCurrencySymbolDirective } from '@msk/shared/directives/currency-symbol';
 import { PosCartStore } from '../pos-cart.store';
+import { DiscountNumberPipe } from '@msk/mirza/panel/sales';
 
 type PosPaySection = 'discount' | 'note' | null;
 
@@ -22,6 +24,8 @@ type PosPaySection = 'discount' | 'note' | null;
     FormsModule,
     MatIconModule,
     MatButtonModule,
+    MatButtonToggleModule,
+    DiscountNumberPipe,
     MatRippleModule,
     TranslocoDirective,
     MskCurrencyPipe,
@@ -61,5 +65,11 @@ export class PosPayComponent {
    */
   setDiscount(value: number | null): void {
     this.cart.discountInput.set(Math.min(Math.max(value ?? 0, 0), this.cart.subtotal()));
+  }
+
+  setDiscountPercent(value: number | null, input: HTMLInputElement): void {
+    this.cart.setDiscountPercent(value);
+    // Write back even when the normalized value is unchanged (e.g. typing 101 after 100).
+    if (this.cart.discountPercent() !== value) input.value = this.cart.discountPercent()?.toString() ?? '';
   }
 }

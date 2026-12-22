@@ -567,18 +567,62 @@
 
     <div class="mb-6 flex gap-2">
       <mat-icon class="flex size-10 shrink-0 items-center justify-center">redeem</mat-icon>
-      <mat-form-field subscriptSizing="dynamic" class="flex-1">
-        <mat-label>{{ t('discount') }}</mat-label>
-        <input matInput formControlName="discount" mskMask="currency" autocomplete="off" inputmode="numeric" />
-        <span matTextSuffix mskCurrencySymbol></span>
-        <mat-error>
-          @if (form.controls.discount.hasError('discountExceedsSubtotal')) {
-            {{ t('discountExceedsSubtotal') }}
-          } @else {
-            {{ formErrors['discount'] }}
-          }
-        </mat-error>
-      </mat-form-field>
+      <div class="flex min-w-0 flex-1 flex-col gap-2">
+        <mat-button-toggle-group
+          class="self-start"
+          [attr.aria-label]="t('discount-mode')"
+          [hideSingleSelectionIndicator]="true"
+          [disabled]="form.disabled"
+          [value]="discountMode()"
+          (change)="setDiscountMode($event.value)"
+        >
+          <mat-button-toggle value="amount">{{ t('discount-amount') }}</mat-button-toggle>
+          <mat-button-toggle value="percent">{{ t('discount-percent') }}</mat-button-toggle>
+        </mat-button-toggle-group>
+        @if (discountMode() === 'percent') {
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ t('discount-percent') }}</mat-label>
+            <input
+              #percentInput
+              matInput
+              type="number"
+              min="0"
+              max="100"
+              step="0.1"
+              inputmode="decimal"
+              autocomplete="off"
+              dir="ltr"
+              [disabled]="form.disabled"
+              [ngModelOptions]="{ standalone: true }"
+              [ngModel]="discountPercent()"
+              (ngModelChange)="setDiscountPercent($event, percentInput)"
+            />
+            <span matTextSuffix>{{ t('percent-symbol') }}</span>
+          </mat-form-field>
+          <div class="text-on-surface-variant flex flex-col gap-1 text-sm" aria-live="polite" aria-atomic="true">
+            <span>{{
+              t('discount-preview', {
+                percent: (discountPercent() ?? 0 | mzDiscountNumber),
+                value: (form.controls.discount.value | mskCurrency | mzDiscountNumber),
+              })
+            }}</span>
+            <span>{{ t('totalPrice') }}: {{ form.controls.total.value | mskCurrency | mzDiscountNumber }}</span>
+          </div>
+        } @else {
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ t('discount') }}</mat-label>
+            <input matInput formControlName="discount" mskMask="currency" autocomplete="off" inputmode="numeric" />
+            <span matTextSuffix mskCurrencySymbol></span>
+            <mat-error>
+              @if (form.controls.discount.hasError('discountExceedsSubtotal')) {
+                {{ t('discountExceedsSubtotal') }}
+              } @else {
+                {{ formErrors['discount'] }}
+              }
+            </mat-error>
+          </mat-form-field>
+        }
+      </div>
     </div>
 
     <!-- Totals: tax and delivery fee are kept from the saved sale -->

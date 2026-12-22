@@ -43,7 +43,12 @@
       "woocommerce": "Website"
     },
     "snappfoodOrderId": "Snappfood order ID",
-    "createdBy": "Created by"
+    "createdBy": "Created by",
+    "discount-mode": "Discount mode",
+    "discount-amount": "Amount",
+    "discount-percent": "Percent",
+    "percent-symbol": "%",
+    "discount-preview": "{{percent}}% = {{value}} discount"
   },
   "sort": {
     "number": "Number",
