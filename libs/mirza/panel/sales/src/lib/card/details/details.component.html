@@ -602,11 +602,10 @@
           <div class="text-on-surface-variant flex flex-col gap-1 text-sm" aria-live="polite" aria-atomic="true">
             <span>{{
               t('discount-preview', {
-                percent: (discountPercent() ?? 0 | mzDiscountNumber),
-                value: (form.controls.discount.value | mskCurrency | mzDiscountNumber),
+                percent: (discountPercent() ?? 0),
+                value: (form.controls.discount.value | mskCurrency),
               })
             }}</span>
-            <span>{{ t('totalPrice') }}: {{ form.controls.total.value | mskCurrency | mzDiscountNumber }}</span>
           </div>
         } @else {
           <mat-form-field subscriptSizing="dynamic">

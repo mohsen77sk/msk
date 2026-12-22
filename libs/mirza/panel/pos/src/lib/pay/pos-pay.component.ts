@@ -11,7 +11,6 @@ import { MskSpinnerDirective } from '@msk/shared/directives/spinner';
 import { MskAutoFocusDirective } from '@msk/shared/directives/autoFocus';
 import { MskCurrencySymbolDirective } from '@msk/shared/directives/currency-symbol';
 import { PosCartStore } from '../pos-cart.store';
-import { DiscountNumberPipe } from '@msk/mirza/panel/sales';
 
 type PosPaySection = 'discount' | 'note' | null;
 
@@ -25,7 +24,6 @@ type PosPaySection = 'discount' | 'note' | null;
     MatIconModule,
     MatButtonModule,
     MatButtonToggleModule,
-    DiscountNumberPipe,
     MatRippleModule,
     TranslocoDirective,
     MskCurrencyPipe,

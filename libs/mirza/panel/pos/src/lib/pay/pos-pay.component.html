@@ -12,8 +12,8 @@
       @if (cart.discountMode() === 'percent') {
         {{
           t('discount-percent-value', {
-            percent: (cart.discountPercent() ?? 0 | mzDiscountNumber),
-            value: (cart.discount() | mskCurrency: undefined : false | mzDiscountNumber),
+            percent: (cart.discountPercent() ?? 0),
+            value: (cart.discount() | mskCurrency: undefined : false),
           })
         }}
       } @else if (cart.discount()) {
@@ -77,11 +77,10 @@
       <div class="text-on-surface-variant flex flex-col gap-1 text-sm" aria-live="polite" aria-atomic="true">
         <span>{{
           t('discount-preview', {
-            percent: (cart.discountPercent() ?? 0 | mzDiscountNumber),
-            value: (cart.discount() | mskCurrency | mzDiscountNumber),
+            percent: (cart.discountPercent() ?? 0),
+            value: (cart.discount() | mskCurrency),
           })
         }}</span>
-        <span>{{ t('payable') }}: {{ cart.total() | mskCurrency | mzDiscountNumber }}</span>
       </div>
     } @else {
       <label class="mz-pos-pay-field bg-surface-container-high">

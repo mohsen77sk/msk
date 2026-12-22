@@ -60,7 +60,6 @@ import {
 import { catchError, combineLatest, EMPTY, filter, forkJoin, map, of, startWith, switchMap, tap } from 'rxjs';
 import { SalesService } from '../../sales.service';
 import { SaleDiscountMode, normalizeDiscountPercent } from '../../sale-discount';
-import { DiscountNumberPipe } from '../../discount-number.pipe';
 import {
   ICreateSaleInvoice,
   IPaymentTypeForm,
@@ -106,7 +105,6 @@ function customerPickedValidator(control: AbstractControl): ValidationErrors | n
     MatRippleModule,
     MatButtonModule,
     MatButtonToggleModule,
-    DiscountNumberPipe,
     MatDialogModule,
     MatSelectModule,
     MatTooltipModule,

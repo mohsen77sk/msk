@@ -48,7 +48,7 @@
     "discount-amount": "مبلغ",
     "discount-percent": "درصد",
     "percent-symbol": "٪",
-    "discount-preview": "{{percent}}٪ = {{value}} تخفیف"
+    "discount-preview": "\u2066{{percent}}٪\u2069 = {{value}} تخفیف"
   },
   "sort": {
     "number": "شماره",
