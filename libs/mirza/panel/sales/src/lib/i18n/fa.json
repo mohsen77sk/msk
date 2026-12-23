@@ -43,7 +43,12 @@
       "woocommerce": "سایت"
     },
     "snappfoodOrderId": "شماره سفارش اسنپ‌فود",
-    "createdBy": "ثبت‌کننده"
+    "createdBy": "ثبت‌کننده",
+    "discount-mode": "نوع تخفیف",
+    "discount-amount": "مبلغ",
+    "discount-percent": "درصد",
+    "percent-symbol": "٪",
+    "discount-preview": "\u2066{{percent}}٪\u2069 = {{value}} تخفیف"
   },
   "sort": {
     "number": "شماره",

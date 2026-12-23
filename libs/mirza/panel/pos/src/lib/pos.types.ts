@@ -1,4 +1,4 @@
-import type { SaleItemAddon } from '@msk/mirza/panel/sales';
+import type { SaleDiscountMode, SaleItemAddon } from '@msk/mirza/panel/sales';
 import { ProductUnit } from '@msk/mirza/panel/products';
 import { normalizeDigits } from '@msk/shared/utils/number';
 
@@ -63,6 +63,8 @@ export interface PosCartState {
   selectedLineId: number | null;
   customer: PosSelectedCustomer | null;
   discount: number;
+  discountMode?: SaleDiscountMode;
+  discountPercent?: number | null;
   note: string;
   paymentMode: PosPaymentMode;
   paymentTypeId: number | null;

@@ -9,7 +9,14 @@
       [attr.aria-expanded]="discountOpen()"
       (click)="toggle('discount')"
     >
-      @if (cart.discount()) {
+      @if (cart.discountMode() === 'percent') {
+        {{
+          t('discount-percent-value', {
+            percent: (cart.discountPercent() ?? 0),
+            value: (cart.discount() | mskCurrency: undefined : false),
+          })
+        }}
+      } @else if (cart.discount()) {
         {{ t('discount-value', { value: (cart.discount() | mskCurrency) }) }}
       } @else {
         {{ t('add-discount') }}
@@ -38,21 +45,60 @@
 
   <!-- Discount -->
   @if (discountOpen()) {
-    <label class="mz-pos-pay-field bg-surface-container-high">
-      <span class="text-on-surface-variant">{{ t('discount') }}</span>
-      <input
-        type="text"
-        mskMask="currency"
-        mskAutoFocus
-        inputmode="numeric"
-        autocomplete="off"
-        dir="ltr"
-        [ngModel]="cart.discount() || null"
-        (ngModelChange)="setDiscount($event)"
-        (keydown.enter)="toggle('discount')"
-      />
-      <span class="text-on-surface-variant" mskCurrencySymbol></span>
-    </label>
+    <mat-button-toggle-group
+      class="self-start"
+      [attr.aria-label]="t('discount-mode')"
+      [hideSingleSelectionIndicator]="true"
+      [value]="cart.discountMode()"
+      (change)="cart.discountMode.set($event.value)"
+    >
+      <mat-button-toggle value="amount">{{ t('discount-amount') }}</mat-button-toggle>
+      <mat-button-toggle value="percent">{{ t('discount-percent') }}</mat-button-toggle>
+    </mat-button-toggle-group>
+    @if (cart.discountMode() === 'percent') {
+      <label class="mz-pos-pay-field bg-surface-container-high">
+        <span class="text-on-surface-variant">{{ t('discount-percent') }}</span>
+        <input
+          #percentInput
+          type="number"
+          min="0"
+          max="100"
+          step="0.1"
+          mskAutoFocus
+          inputmode="decimal"
+          autocomplete="off"
+          dir="ltr"
+          [ngModel]="cart.discountPercent()"
+          (ngModelChange)="setDiscountPercent($event, percentInput)"
+          (keydown.enter)="toggle('discount')"
+        />
+        <span class="text-on-surface-variant">{{ t('percent-symbol') }}</span>
+      </label>
+      <div class="text-on-surface-variant flex flex-col gap-1 text-sm" aria-live="polite" aria-atomic="true">
+        <span>{{
+          t('discount-preview', {
+            percent: (cart.discountPercent() ?? 0),
+            value: (cart.discount() | mskCurrency),
+          })
+        }}</span>
+      </div>
+    } @else {
+      <label class="mz-pos-pay-field bg-surface-container-high">
+        <span class="text-on-surface-variant">{{ t('discount') }}</span>
+        <input
+          type="text"
+          mskMask="currency"
+          mskAutoFocus
+          inputmode="numeric"
+          autocomplete="off"
+          dir="ltr"
+          [ngModel]="cart.discount() || null"
+          (ngModelChange)="setDiscount($event)"
+          (keydown.enter)="toggle('discount')"
+        />
+        <span class="text-on-surface-variant" mskCurrencySymbol></span>
+      </label>
+    }
   }
 
   <!-- Note -->
