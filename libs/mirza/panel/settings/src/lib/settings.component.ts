@@ -9,7 +9,7 @@ import { RouterLink } from '@angular/router';
 import { MskAvatarComponent } from '@msk/shared/ui/avatar';
 import { MskSnackbarService } from '@msk/shared/services/snack-bar';
 import { MskSpinnerDirective } from '@msk/shared/directives/spinner';
-import { StoreService } from '@msk/mirza/shell/core/store';
+import { StoreService, StoreAccessService } from '@msk/mirza/shell/core/store';
 import {
   MenuConfig,
   MenuService,
@@ -46,6 +46,7 @@ import { ReceiptFooterDialogComponent } from './common/receipt-footer-dialog/rec
   ],
 })
 export class SettingsComponent implements OnInit {
+  readonly access = inject(StoreAccessService);
   private _dialog = inject(MatDialog);
   private _storeService = inject(StoreService);
   private _translocoService = inject(TranslocoService);

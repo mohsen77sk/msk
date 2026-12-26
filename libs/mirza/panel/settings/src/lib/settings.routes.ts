@@ -1,12 +1,20 @@
 import { superAdminGuard } from './super-admin.guard';
 import { Routes } from '@angular/router';
 import { SettingsComponent } from './settings.component';
+import { storePageResolver } from '@msk/mirza/shell/core/store';
+import { snappfoodUnsavedGuard } from './snappfood/snappfood.guard';
 
 import { scopeLoader } from '@msk/shared/utils/transloco';
 import { provideTranslocoScope } from '@jsverse/transloco';
 import { provideMenuTranslocoScope } from '@msk/mirza/panel/menu';
 
 export const routes: Routes = [
+  {
+    path: 'snappfood',
+    resolve: { access: storePageResolver('/panel/settings') },
+    canDeactivate: [snappfoodUnsavedGuard],
+    loadComponent: () => import('./snappfood/snappfood.component').then((m) => m.SnappfoodComponent),
+  },
   {
     path: '',
     component: SettingsComponent,

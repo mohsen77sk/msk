@@ -1,0 +1,377 @@
+<div class="page-layout content-scroll sf-page" dir="rtl">
+  <header class="header sf-header border-b">
+    <h1 class="text-headline-small">اسنپ‌فود</h1>
+    @if (screen() === 'list') {
+      <a matButton routerLink="/panel/settings">بازگشت</a>
+    } @else if (screen() === 'mappings') {
+      <button matButton [disabled]="busy() || mappingBusy()" (click)="closeMappings()">بازگشت</button>
+    } @else {
+      <button matButton [disabled]="busy() || mappingBusy()" (click)="back()">بازگشت</button>
+    }
+  </header>
+  @if (configured() === false) {
+    <p class="p-6" role="status">اتصال اسنپ‌فود هنوز فعال نشده</p>
+  } @else {
+    <main class="content">
+      <div class="sf-container">
+        @if (error()) {
+          <p role="alert" class="sf-error">{{ error() }}</p>
+        }
+        @if (notice()) {
+          <p role="status" class="sf-notice">{{ notice() }}</p>
+        }
+        @if (busy()) {
+          <p role="status">در حال انجام…</p>
+        }
+        @if (configured() === null) {
+          @if (!busy()) {
+            <button matButton (click)="load()">تلاش دوباره</button>
+          }
+        } @else if (access.can('settings.manage')) {
+          <p>سفارش‌ها حدود هر ۳۰ دقیقه دریافت می‌شوند.</p>
+          @if (screen() === 'list') {
+            <div class="sf-actions">
+              <button matButton="filled" [disabled]="busy()" (click)="add()">
+                {{ accounts().length ? 'افزودن فروشگاه دیگر' : 'اتصال فروشگاه اسنپ‌فود' }}
+              </button>
+              <button matButton [disabled]="busy()" (click)="load()">تازه‌سازی وضعیت</button>
+            </div>
+            @for (item of accounts(); track item.id) {
+              <article class="sf-card">
+                <div class="sf-actions">
+                  <h2>{{ item.label || item.vendorTitle || 'فروشگاه اسنپ‌فود' }}</h2>
+                  <span class="sf-chip" [attr.data-state]="item.state">{{ labels[item.state] }}</span>
+                </div>
+                <p>
+                  {{ item.vendorTitle }} · <bdi>{{ item.usernameMasked }}</bdi>
+                </p>
+                <p>آخرین دریافت: {{ date(item.lastSuccessAt) }}</p>
+                <p>
+                  {{ item.counts.unmapped.toLocaleString('fa-IR') }} محصول وصل‌نشده ·
+                  {{ item.counts.failedOrders.toLocaleString('fa-IR') }} سفارش ناموفق
+                </p>
+                @if (item.lastError) {
+                  <p class="sf-error">{{ message(item.lastError.code) }}</p>
+                }
+                <button matButton [disabled]="busy()" (click)="open(item)">
+                  {{ item.state === 'setup' ? 'ادامه راه‌اندازی' : 'مدیریت اتصال' }}
+                </button>
+              </article>
+            } @empty {
+              <p>هنوز فروشگاهی متصل نشده است.</p>
+            }
+          }
+          @if (screen() === 'wizard') {
+            <nav class="sf-steps" aria-label="مراحل راه‌اندازی">
+              @for (entry of steps; track entry.id; let index = $index) {
+                <button
+                  matButton
+                  [disabled]="!account() || busy() || mappingBusy()"
+                  [attr.aria-current]="step() === entry.id ? 'step' : null"
+                  (click)="goStep(entry.id)"
+                >
+                  <span>{{ (index + 1).toLocaleString('fa-IR') }}</span> {{ entry.label }}
+                </button>
+              }
+            </nav>
+            @if (step() === 'login') {
+              <section class="sf-card">
+                <h2>{{ account() ? 'تأیید دوباره ورود' : 'ورود به پنل اسنپ‌فود' }}</h2>
+                <p>رمز عبور به‌صورت رمزگذاری‌شده نگهداری می‌شود و فقط برای دریافت سفارش‌ها استفاده می‌شود.</p>
+                <form (ngSubmit)="login()" autocomplete="off">
+                  <fieldset [disabled]="busy()">
+                    <mat-form-field appearance="outline"
+                      ><mat-label>شماره موبایل</mat-label
+                      ><input
+                        matInput
+                        name="username"
+                        type="tel"
+                        dir="ltr"
+                        inputmode="tel"
+                        pattern="09[0-9]{9}"
+                        maxlength="11"
+                        required
+                        [readOnly]="vendors().length > 0"
+                        [(ngModel)]="username"
+                    /></mat-form-field>
+                    <mat-form-field appearance="outline"
+                      ><mat-label>رمز عبور پنل اسنپ‌فود</mat-label
+                      ><input
+                        matInput
+                        class="sentry-mask"
+                        data-private
+                        name="snappfood-password"
+                        type="password"
+                        autocomplete="new-password"
+                        required
+                        [readOnly]="vendors().length > 0"
+                        [(ngModel)]="password"
+                    /></mat-form-field>
+                    @if (vendors().length) {
+                      <mat-form-field appearance="outline"
+                        ><mat-label>فروشگاه را انتخاب کنید</mat-label
+                        ><mat-select [disabled]="busy()" name="vendor" required [(ngModel)]="vendorId">
+                          <mat-option value="">انتخاب فروشگاه</mat-option>
+                          @for (vendor of vendors(); track vendor.id) {
+                            <mat-option [value]="vendor.id">{{ vendor.title }} — {{ digits(vendor.code) }}</mat-option>
+                          }
+                        </mat-select></mat-form-field
+                      >
+                      <button matButton type="button" (click)="restartLogin()">ورود با حساب دیگر</button>
+                    }
+                    <button matButton="filled" type="submit">
+                      {{ vendors().length ? 'تأیید فروشگاه' : 'ورود و ادامه' }}
+                    </button>
+                  </fieldset>
+                </form>
+              </section>
+            }
+            @if (step() === 'mappings' && account(); as item) {
+              <mz-snappfood-mappings
+                [accountId]="item.id"
+                [autoRefresh]="item.state === 'setup' && item.counts.products === 0"
+                (dirtyChange)="mappingDirty.set($event)"
+                (busyChange)="mappingBusy.set($event)"
+                (changed)="refreshAccount()"
+              />
+              <button
+                matButton="filled"
+                [disabled]="mappingDirty() || mappingBusy() || busy()"
+                (click)="goStep('settings')"
+              >
+                ادامه به تنظیمات
+              </button>
+            }
+          }
+          @if (account(); as item) {
+            @if (screen() === 'account') {
+              <section class="sf-card">
+                <div class="sf-actions">
+                  <h2>{{ item.label || item.vendorTitle }}</h2>
+                  <span class="sf-chip" [attr.data-state]="item.state">{{ labels[item.state] }}</span>
+                </div>
+                <p>آخرین دریافت: {{ date(item.lastSuccessAt) }}</p>
+                @if (item.lastError) {
+                  <p class="sf-error">{{ message(item.lastError.code) }}</p>
+                }
+                <div class="sf-account-actions">
+                  <button matButton="filled" [disabled]="busy() || item.state !== 'active'" (click)="sync()">
+                    دریافت سفارش‌ها همین حالا
+                  </button>
+                  <button matButton="outlined" [matMenuTriggerFor]="accountActions" [disabled]="busy()">
+                    مدیریت اتصال
+                  </button>
+                  <mat-menu #accountActions="matMenu">
+                    <button mat-menu-item (click)="showMappings()">
+                      اتصال محصولات ({{ item.counts.unmapped.toLocaleString('fa-IR') }} وصل‌نشده)
+                    </button>
+                    <button mat-menu-item (click)="refreshAccount()">تازه‌سازی وضعیت</button>
+                    @if (item.state === 'active') {
+                      <button mat-menu-item (click)="pause()">توقف موقت</button>
+                    }
+                    @if (item.state === 'paused') {
+                      <button mat-menu-item (click)="activate()">ادامه دریافت سفارش‌ها</button>
+                    }
+                    @if (item.state !== 'disconnected') {
+                      <button mat-menu-item (click)="changingPassword.set(true)">تغییر رمز عبور</button>
+                      <button mat-menu-item class="sf-danger" (click)="disconnect()">قطع اتصال</button>
+                    }
+                  </mat-menu>
+                </div>
+                @if (item.state === 'disconnected') {
+                  <p>
+                    اتصال محصولات و فروش‌های قبلی حفظ شده‌اند. برای اتصال دوباره از «افزودن فروشگاه دیگر» استفاده کنید.
+                  </p>
+                }
+                @if (changingPassword()) {
+                  <form (ngSubmit)="changePassword()" autocomplete="off">
+                    <fieldset [disabled]="busy()">
+                      <mat-form-field appearance="outline"
+                        ><mat-label>رمز عبور جدید</mat-label
+                        ><input
+                          matInput
+                          class="sentry-mask"
+                          data-private
+                          type="password"
+                          name="new-snappfood-password"
+                          autocomplete="new-password"
+                          required
+                          [(ngModel)]="password"
+                      /></mat-form-field>
+                      <button matButton="outlined" type="submit">ذخیره رمز عبور</button
+                      ><button matButton type="button" (click)="clearCredentials()">انصراف</button>
+                    </fieldset>
+                  </form>
+                }
+              </section>
+            }
+            @if (screen() === 'account' && (orders().length || ordersError() || item.counts.failedOrders)) {
+              <section class="sf-card">
+                <h2>سفارش‌های ناموفق</h2>
+                <p>حداکثر ۵۰ سفارش نمایش داده می‌شود؛ «تلاش دوباره برای همه» شامل همه سفارش‌های ناموفق است.</p>
+                @if (ordersError()) {
+                  <p role="alert" class="sf-error">دریافت سفارش‌های ناموفق ممکن نشد.</p>
+                  <button matButton (click)="loadOrders()">تلاش دوباره</button>
+                }
+                <button
+                  matButton
+                  [disabled]="busy() || item.state === 'disconnected' || !item.counts.failedOrders"
+                  (click)="retry()"
+                >
+                  تلاش دوباره برای همه
+                </button>
+                @for (order of orders(); track order.id) {
+                  <article class="sf-order">
+                    <h3>سفارش {{ digits(order.orderCode) }}</h3>
+                    <p>{{ date(order.orderedAt) }} · {{ order.attempts.toLocaleString('fa-IR') }} تلاش</p>
+                    <p>
+                      {{
+                        order.unmappedItems.length
+                          ? 'برخی محصولات این سفارش هنوز به میرزا وصل نشده‌اند.'
+                          : message(order.code)
+                      }}
+                    </p>
+                    @for (product of order.unmappedItems; track product.externalVariationId) {
+                      <button matButton (click)="showMappings(product.externalVariationId)">
+                        اتصال {{ product.title }}
+                      </button>
+                    }
+                    <button matButton [disabled]="busy() || item.state === 'disconnected'" (click)="retry([order.id])">
+                      تلاش دوباره
+                    </button>
+                  </article>
+                } @empty {
+                  @if (!ordersError()) {
+                    <p>سفارش ناموفقی برای نمایش وجود ندارد.</p>
+                  }
+                }
+              </section>
+            }
+            @if (
+              (screen() === 'wizard' && step() === 'settings') ||
+              (screen() === 'account' && item.state !== 'disconnected')
+            ) {
+              <section class="sf-card">
+                <h2>تنظیمات دریافت سفارش</h2>
+                @if (!item.settings.userId) {
+                  <p class="sf-error">
+                    کاربر ثبت‌کننده در این اتصال مشخص نشده است. برای بررسی اتصال با پشتیبانی تماس بگیرید.
+                  </p>
+                }
+                <form (ngSubmit)="saveSettings()">
+                  <fieldset [disabled]="busy()">
+                    <mat-form-field appearance="outline"
+                      ><mat-label>نام اتصال</mat-label
+                      ><input matInput name="label" [(ngModel)]="label" (ngModelChange)="settingsDirty.set(true)"
+                    /></mat-form-field>
+                    <p>نوع پرداخت: {{ paymentTitle() || 'انتخاب نشده' }}</p>
+                    <button matButton type="button" (click)="paymentPicker.set(!paymentPicker())">
+                      انتخاب نوع پرداخت
+                    </button>
+                    @if (paymentPicker()) {
+                      <mz-snappfood-lookup
+                        kind="payment-types"
+                        (selected)="choosePayment($event)"
+                        (closed)="paymentPicker.set(false)"
+                      />
+                    }
+                    <mat-form-field appearance="outline"
+                      ><mat-label>کسر از موجودی</mat-label
+                      ><mat-select
+                        [disabled]="busy()"
+                        name="inventory"
+                        [(ngModel)]="inventoryMode"
+                        (ngModelChange)="settingsDirty.set(true)"
+                        required
+                      >
+                        <mat-option [value]="null">انتخاب کنید</mat-option>
+                        <mat-option value="apply">بله، موجودی کم شود</mat-option>
+                        <mat-option value="skip">خیر، موجودی کم نشود</mat-option>
+                      </mat-select></mat-form-field
+                    >
+                    @if (item.state === 'setup') {
+                      <div class="sf-date-fields">
+                        <mat-form-field appearance="outline">
+                          <mat-label>شروع دریافت سفارش</mat-label>
+                          <input
+                            matInput
+                            readonly
+                            [value]="date(importFrom, false)"
+                            (keydown.enter)="startPicker.open(); $event.preventDefault()"
+                            aria-haspopup="dialog"
+                            (click)="startPicker.open()"
+                            aria-label="انتخاب تاریخ شروع دریافت"
+                          />
+                          <input
+                            hidden
+                            [matDatepicker]="startPicker"
+                            [value]="importDate"
+                            [min]="minDate"
+                            [max]="maxDate"
+                            (dateChange)="setImportDate($event.value)"
+                            [disabled]="busy()"
+                          />
+                          <mat-datepicker #startPicker mskDatepickerTouchUi />
+                          <mat-datepicker-toggle matIconSuffix [for]="startPicker" [disabled]="busy()" />
+                        </mat-form-field>
+                        <mat-form-field appearance="outline">
+                          <mat-label>ساعت محلی</mat-label>
+                          <input
+                            matInput
+                            dir="ltr"
+                            name="importTime"
+                            required
+                            [ngModel]="digits(importFrom.slice(11, 16))"
+                            (ngModelChange)="setImportTime($event)"
+                            placeholder="۱۴:۳۰"
+                          />
+                        </mat-form-field>
+                      </div>
+                      <p>پیش‌فرض اکنون است؛ حداکثر تا ۳۰ روز قبل را می‌توانید انتخاب کنید.</p>
+                    } @else {
+                      <p>شروع دریافت: {{ date(item.settings.importFrom) }} — پس از راه‌اندازی قابل تغییر نیست.</p>
+                    }
+                    <button [matButton]="screen() === 'wizard' ? 'filled' : 'outlined'" type="submit">
+                      {{ screen() === 'wizard' ? 'ذخیره و بررسی' : 'ذخیره تنظیمات' }}
+                    </button>
+                  </fieldset>
+                </form>
+              </section>
+            }
+            @if (screen() === 'wizard' && step() === 'review') {
+              <section class="sf-card">
+                <h2>بررسی و فعال‌سازی</h2>
+                <p>فروشگاه: {{ item.vendorTitle || item.label }}</p>
+                <p>نوع پرداخت: {{ paymentTitle() }}</p>
+                <p>
+                  کسر موجودی:
+                  {{
+                    item.settings.inventoryMode === 'apply'
+                      ? 'بله'
+                      : item.settings.inventoryMode === 'skip'
+                        ? 'خیر'
+                        : 'انتخاب نشده'
+                  }}
+                </p>
+                <p>شروع دریافت: {{ date(item.settings.importFrom) }}</p>
+                <p>{{ item.counts.unmapped.toLocaleString('fa-IR') }} محصول وصل‌نشده</p>
+                <button matButton="filled" [disabled]="busy()" (click)="activate()">فعال‌سازی اتصال</button>
+              </section>
+            }
+            @if (screen() === 'mappings') {
+              <mz-snappfood-mappings
+                [accountId]="item.id"
+                [autoRefresh]="item.state === 'setup' && item.counts.products === 0"
+                [focusId]="focusId"
+                [readOnly]="item.state === 'disconnected'"
+                (dirtyChange)="mappingDirty.set($event)"
+                (busyChange)="mappingBusy.set($event)"
+                (changed)="refreshAccount()"
+              />
+            }
+          }
+        }
+      </div>
+    </main>
+  }
+</div>

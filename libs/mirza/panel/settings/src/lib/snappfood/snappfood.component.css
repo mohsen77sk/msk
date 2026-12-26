@@ -1,0 +1,195 @@
+mz-snappfood {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.sf-page {
+  color: var(--mat-sys-on-surface);
+  background: var(--mat-sys-surface);
+}
+.sf-container {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding-block: 16px;
+}
+.sf-page > .sf-header {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: nowrap;
+  height: 64px;
+  min-height: 64px;
+  flex-shrink: 0;
+  padding: 0 16px;
+}
+.sf-page > .sf-header > * {
+  padding-inline: 0;
+  white-space: nowrap;
+}
+.sf-page h2 {
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+.sf-page h3 {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sf-page p {
+  margin-block: 12px;
+  overflow-wrap: anywhere;
+}
+.sf-card,
+.sf-mapping {
+  padding: 16px;
+  margin-block: 16px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 16px;
+}
+.sf-page mat-form-field {
+  width: 100%;
+  min-width: 0;
+}
+.sf-page fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+}
+.sf-actions,
+.sf-steps {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.sf-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+  margin-block: 12px;
+}
+.sf-steps button {
+  min-width: 0;
+  padding-inline: 4px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.sf-steps [aria-current='step'] {
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+}
+.sf-chip {
+  display: inline-block;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 24px;
+  padding: 4px 12px;
+  background: var(--mat-sys-surface-container-high);
+}
+.sf-chip[data-state='active'] {
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+}
+.sf-chip[data-state='disconnected'],
+.sf-error,
+.sf-danger.mat-mdc-menu-item,
+.sf-danger .mat-mdc-menu-item-text {
+  color: var(--mat-sys-error);
+}
+.sf-notice {
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+.sf-picker {
+  padding: 12px;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 8px;
+}
+.sf-choice {
+  display: block !important;
+  width: 100%;
+  text-align: start;
+  height: auto !important;
+  min-height: 44px;
+}
+.sf-order {
+  border-top: 1px solid var(--mat-sys-outline-variant);
+  padding-block: 16px;
+}
+.sf-page button {
+  min-height: 44px;
+}
+.sf-page form {
+  max-width: 560px;
+  margin-top: 16px;
+}
+.sf-mapping-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.sf-mapping-heading span {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.sf-mapping-filters,
+.sf-date-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 104px);
+  gap: 8px;
+}
+.sf-mapping-actions,
+.sf-account-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.sf-mapping-actions > button:first-child,
+.sf-account-actions > button:first-child {
+  flex: 1;
+}
+.sf-mapping-actions button,
+.sf-account-actions button {
+  padding-inline: 12px;
+}
+.sf-save-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 8px calc(12px + env(safe-area-inset-bottom));
+  background: var(--mat-sys-surface-container);
+  border-top: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 12px 12px 0 0;
+}
+.sf-save-bar span {
+  font-size: 12px;
+}
+@media (min-width: 640px) {
+  .sf-mapping,
+  .sf-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+  }
+  .sf-container {
+    padding-block: 24px;
+  }
+}
+
+mz-snappfood-mappings {
+  display: block;
+}
+.sf-account-actions {
+  flex-direction: column;
+}
+@media (min-width: 640px) {
+  .sf-account-actions {
+    flex-direction: row;
+  }
+}
