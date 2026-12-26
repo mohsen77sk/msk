@@ -1,7 +1,6 @@
 <div class="messages-page" *transloco="let t">
   <header class="messages-heading">
     <div>
-      <p class="messages-eyebrow">{{ t('messages.fromMirza') }}</p>
       <h1>{{ t('messages.inbox') }}</h1>
     </div>
     <button matButton (click)="readAll()" [disabled]="busy() || messages.unread() === 0">
