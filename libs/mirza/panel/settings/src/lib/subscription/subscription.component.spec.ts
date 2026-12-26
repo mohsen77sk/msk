@@ -1,3 +1,4 @@
+import { TranslocoTestingModule } from '@jsverse/transloco';
 import { UserService } from '@msk/mirza/shell/core/user';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -28,7 +29,14 @@ describe('subscription page', () => {
   const access = { can: jest.fn(), load: jest.fn(() => of({})) };
   async function setup(isResult = false, ref = '123') {
     await TestBed.configureTestingModule({
-      imports: [SubscriptionComponent],
+      imports: [
+        SubscriptionComponent,
+        TranslocoTestingModule.forRoot({
+          langs: { fa: { messages: { adminTitle: 'پیام به مشتری‌ها' } } },
+          translocoConfig: { availableLangs: ['fa'], defaultLang: 'fa' },
+          preloadLangs: true,
+        }),
+      ],
       providers: [
         provideRouter([]),
         { provide: UserService, useValue: { user$: of({ isSuperAdmin: false }) } },
@@ -70,7 +78,10 @@ describe('subscription page', () => {
     expect(yearly.querySelector('s').textContent).toBe('۱۲٬۰۰۰٬۰۰۰ تومان');
     expect(yearly.querySelector('.compare-at-price').nextElementSibling.textContent).toContain('۱۰٬۰۰۰٬۰۰۰');
     expect(fixture.nativeElement.querySelector('.plan-card:not(.yearly) s')).toBeNull();
-    billing.status.set({ ...status, plans: [{ id: 'monthly', months: 1, amountRial: 10_000_000, compareAtRial: 15_000_000 }] });
+    billing.status.set({
+      ...status,
+      plans: [{ id: 'monthly', months: 1, amountRial: 10_000_000, compareAtRial: 15_000_000 }],
+    });
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('s').textContent).toBe('۱٬۵۰۰٬۰۰۰ تومان');
   });

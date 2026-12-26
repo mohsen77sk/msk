@@ -1,9 +1,10 @@
+import { TranslocoService } from '@jsverse/transloco';
 import { Injectable, NgZone, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { SwPush } from '@angular/service-worker';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Subject } from 'rxjs';
 import { io, Socket } from 'socket.io-client';
 import { AuthService } from '@msk/mirza/shell/core/auth';
 import { StoreService } from '@msk/mirza/shell/core/store';
@@ -21,6 +22,7 @@ import { PushConfig, PushStatus, StoreNotification } from './notifications.types
 @Injectable({ providedIn: 'root' })
 export class NotificationsService {
   private _http = inject(HttpClient);
+  private _i18n = inject(TranslocoService);
   private _router = inject(Router);
   private _zone = inject(NgZone);
   private _snackBar = inject(MatSnackBar);
@@ -29,6 +31,10 @@ export class NotificationsService {
   private _storeService = inject(StoreService);
   private _apiEndpoint = inject(MSK_APP_CONFIG).apiEndpoint;
 
+  private readonly _messages = new Subject<StoreNotification>();
+  readonly messages$ = this._messages.asObservable();
+  private readonly _connected = new Subject<void>();
+  readonly connected$ = this._connected.asObservable();
   private _socket: Socket | null = null;
   private _socketStoreId: number | null = null;
   private _audio: AudioContext | null = null;
@@ -88,6 +94,7 @@ export class NotificationsService {
         }
       },
     });
+    socket.on('connect', () => this._zone.run(() => this._connected.next()));
     socket.on('store-notification', (n: StoreNotification) => this._zone.run(() => this._onNotification(n)));
     // Rejected (expired token / not a member): try again later; the handshake will pick up a fresh token.
     socket.on('unauthorized', () => setTimeout(() => socket.connect(), 60000));
@@ -95,17 +102,24 @@ export class NotificationsService {
   }
 
   private _onNotification(n: StoreNotification): void {
-    this._startAlarm();
-    const ref = this._snackBar.open(`${n.title} — ${n.body}`, 'باز کردن', {
-      duration: 60000,
-      direction: 'rtl',
+    // Everything except a message from Mirza's owner is an order alert and rings.
+    const isOrder = n.type !== 'owner_message';
+    if (!isOrder) {
+      this._messages.next(n);
+      // A new toast would dismiss the order toast and silence its alarm; the badge is enough.
+      if (this._alarmTimer) return;
+    }
+    if (isOrder) this._startAlarm();
+    const ref = this._snackBar.open(`${n.title} — ${n.body}`, isOrder ? 'باز کردن' : this._i18n.translate('open'), {
+      duration: isOrder ? 60000 : 6000,
+      direction: isOrder || this._i18n.getActiveLang() === 'fa' ? 'rtl' : 'ltr',
       horizontalPosition: 'center',
       verticalPosition: 'top',
-      panelClass: 'mz-order-toast',
+      panelClass: isOrder ? 'mz-order-toast' : 'mz-message-toast',
     });
     ref.onAction().subscribe(() => void this._router.navigateByUrl(n.url));
     // Any acknowledgement (button, swipe, timeout) silences the alarm.
-    ref.afterDismissed().subscribe(() => this._stopAlarm());
+    if (isOrder) ref.afterDismissed().subscribe(() => this._stopAlarm());
   }
 
   private _alarmTimer: ReturnType<typeof setInterval> | null = null;

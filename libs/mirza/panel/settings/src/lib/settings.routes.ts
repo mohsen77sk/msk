@@ -1,7 +1,4 @@
-import { inject } from '@angular/core';
-import { Router } from '@angular/router';
-import { UserService } from '@msk/mirza/shell/core/user';
-import { map, take } from 'rxjs';
+import { superAdminGuard } from './super-admin.guard';
 import { Routes } from '@angular/router';
 import { SettingsComponent } from './settings.component';
 
@@ -28,17 +25,7 @@ export const routes: Routes = [
 export const billingRoutes: Routes = [
   {
     path: 'admin',
-    canActivate: [
-      () => {
-        const router = inject(Router);
-        return inject(UserService)
-          .get()
-          .pipe(
-            take(1),
-            map((user) => user.isSuperAdmin === true || router.createUrlTree(['/panel/settings/subscription'])),
-          );
-      },
-    ],
+    canActivate: [superAdminGuard],
     loadComponent: () =>
       import('./subscription/admin-subscription.component').then((m) => m.AdminSubscriptionComponent),
   },
@@ -51,4 +38,13 @@ export const billingRoutes: Routes = [
     path: '',
     loadComponent: () => import('./subscription/subscription.component').then((m) => m.SubscriptionComponent),
   },
+];
+
+export const messagesRoutes: Routes = [
+  {
+    path: 'admin',
+    canActivate: [superAdminGuard],
+    loadComponent: () => import('./messages/admin-messages.component').then((m) => m.AdminMessagesComponent),
+  },
+  { path: '', loadComponent: () => import('./messages/inbox.component').then((m) => m.InboxComponent) },
 ];

@@ -1,3 +1,5 @@
+import { TranslocoDirective } from '@jsverse/transloco';
+import { provideMessagesTranslations } from '@msk/mirza/shell/core/notifications';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -13,7 +15,8 @@ import { AdminSubscriptionDialogComponent } from './admin-subscription-dialog.co
 
 @Component({
   selector: 'mz-admin-subscription',
-  imports: [FormsModule, RouterLink, MatButtonModule, MatDialogModule, MatIconModule],
+  providers: [provideMessagesTranslations()],
+  imports: [TranslocoDirective, FormsModule, RouterLink, MatButtonModule, MatDialogModule, MatIconModule],
   templateUrl: './admin-subscription.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [':host { display: flex; flex: 1; min-width: 0; }'],
