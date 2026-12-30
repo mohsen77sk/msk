@@ -1,4 +1,19 @@
+import type { FailureReason } from './snappfood.types';
+
+export const orderReasons: Record<FailureReason, string> = {
+  MIRZA_UNREACHABLE: 'ارتباط با میرزا قطع شد و سفارش ثبت نشد.',
+  PRODUCT_MAPPING_MISSING: 'بعضی از محصولات این سفارش به میرزا وصل نشده‌اند و سفارش ثبت نشد.',
+  SNAPPFOOD_UNAVAILABLE: 'اسنپ‌فود در دسترس نبود و سفارش دریافت نشد.',
+  REJECTED_BY_MIRZA: 'میرزا اطلاعات این سفارش را نپذیرفت و سفارش ثبت نشد.',
+  SETTINGS_MISSING: 'تنظیمات دریافت سفارش کامل نبود و سفارش در میرزا ثبت نشد.',
+  OTHER: 'سفارش در میرزا ثبت نشد و دلیل دقیق آن مشخص نیست.',
+};
+
 export const snappfoodErrors: Record<string, string> = {
+  ...orderReasons,
+  SYNC_FAILED: 'آخرین دریافت سفارش‌ها ناموفق بود. دوباره تلاش کنید.',
+  ACCOUNT_BUSY: 'همین الان یک دریافت در حال انجام است',
+  ACCOUNT_NOT_ACTIVE: 'برای دریافت سفارش‌ها، ابتدا اتصال را فعال کنید.',
   SERVICE_API_DISABLED: 'اتصال اسنپ‌فود هنوز فعال نشده است.',
   ACCOUNT_NOT_FOUND: 'این اتصال پیدا نشد. فهرست را تازه کنید.',
   VENDOR_MISMATCH: 'این حساب به فروشگاه قبلی دسترسی ندارد.',

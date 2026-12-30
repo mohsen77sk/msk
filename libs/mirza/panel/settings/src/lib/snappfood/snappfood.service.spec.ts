@@ -61,6 +61,17 @@ describe('Snappfood contract client', () => {
     disconnect.flush({});
     expect(changes).toHaveBeenCalledTimes(4);
   });
+  it('posts only the Gregorian day and treats a missing resync route as an unavailable connector', () => {
+    const error = jest.fn();
+    api.resyncDay('a/1', '2026-12-30').subscribe({ error });
+    const request = http.expectOne('/api/snappfood/accounts/a%2F1/resync-day');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ date: '2026-12-30' });
+    expect(request.request.headers.get('Store-Id')).toBe('42');
+    request.flush('Unknown route', { status: 404, statusText: 'Not Found' });
+    expect(error).toHaveBeenCalledWith({ code: 'CONNECTOR_UNAVAILABLE', missing: [] });
+  });
+
   it('searches store-scoped product and payment lookups with existing paging syntax', () => {
     api.lookup('product', 'قهوه', 2).subscribe();
     const lookup = http.expectOne((request) => request.url === '/api/product');

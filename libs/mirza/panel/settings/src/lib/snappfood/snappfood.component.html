@@ -1,3 +1,17 @@
+<ng-template #accountStatus let-item>
+  @if (item.lastError?.code === 'SYNC_FAILED') {
+    <p class="sf-error">آخرین دریافت سفارش‌ها ناموفق بود ({{ failureTime(item.lastError.at) }}). دوباره تلاش کنید.</p>
+  }
+  @if (item.counts.failedOrders > 0) {
+    <button
+      class="block min-h-11 rounded-lg bg-amber-50 px-3 py-2 text-start text-amber-900 underline dark:bg-amber-950 dark:text-amber-200"
+      [disabled]="busy()"
+      (click)="showFailed(item)"
+    >
+      {{ digits(item.counts.failedOrders) }} سفارش در میرزا ثبت نشده
+    </button>
+  }
+</ng-template>
 <div class="page-layout content-scroll sf-page" dir="rtl">
   <header class="header sf-header border-b">
     <h1 class="text-headline-small">اسنپ‌فود</h1>
@@ -43,15 +57,13 @@
                   <span class="sf-chip" [attr.data-state]="item.state">{{ labels[item.state] }}</span>
                 </div>
                 <p>
-                  {{ item.vendorTitle }} · <bdi>{{ item.usernameMasked }}</bdi>
+                  {{ item.vendorTitle }} · <bdi>{{ digits(item.usernameMasked) }}</bdi>
                 </p>
                 <p>آخرین دریافت: {{ date(item.lastSuccessAt) }}</p>
-                <p>
-                  {{ item.counts.unmapped.toLocaleString('fa-IR') }} محصول وصل‌نشده ·
-                  {{ item.counts.failedOrders.toLocaleString('fa-IR') }} سفارش ناموفق
-                </p>
-                @if (item.lastError) {
-                  <p class="sf-error">{{ message(item.lastError.code) }}</p>
+                <p>{{ item.counts.unmapped.toLocaleString('fa-IR') }} محصول وصل‌نشده</p>
+                <ng-container [ngTemplateOutlet]="accountStatus" [ngTemplateOutletContext]="{ $implicit: item }" />
+                @if (item.state === 'active') {
+                  <button matButton [disabled]="busy()" (click)="openResync(item)">دریافت دوباره‌ی یک روز</button>
                 }
                 <button matButton [disabled]="busy()" (click)="open(item)">
                   {{ item.state === 'setup' ? 'ادامه راه‌اندازی' : 'مدیریت اتصال' }}
@@ -151,12 +163,17 @@
                   <span class="sf-chip" [attr.data-state]="item.state">{{ labels[item.state] }}</span>
                 </div>
                 <p>آخرین دریافت: {{ date(item.lastSuccessAt) }}</p>
-                @if (item.lastError) {
-                  <p class="sf-error">{{ message(item.lastError.code) }}</p>
-                }
+                <ng-container [ngTemplateOutlet]="accountStatus" [ngTemplateOutletContext]="{ $implicit: item }" />
                 <div class="sf-account-actions">
                   <button matButton="filled" [disabled]="busy() || item.state !== 'active'" (click)="sync()">
                     دریافت سفارش‌ها همین حالا
+                  </button>
+                  <button
+                    matButton="outlined"
+                    [disabled]="busy() || item.state !== 'active'"
+                    (click)="openResync(item)"
+                  >
+                    دریافت دوباره‌ی یک روز
                   </button>
                   <button matButton="outlined" [matMenuTriggerFor]="accountActions" [disabled]="busy()">
                     مدیریت اتصال
@@ -206,42 +223,65 @@
               </section>
             }
             @if (screen() === 'account' && (orders().length || ordersError() || item.counts.failedOrders)) {
-              <section class="sf-card">
+              <section class="sf-card" #failedSection tabindex="-1" aria-label="سفارش‌های ناموفق">
                 <h2>سفارش‌های ناموفق</h2>
-                <p>حداکثر ۵۰ سفارش نمایش داده می‌شود؛ «تلاش دوباره برای همه» شامل همه سفارش‌های ناموفق است.</p>
+                <p>حداکثر ۵۰ سفارش نمایش داده می‌شود.</p>
                 @if (ordersError()) {
-                  <p role="alert" class="sf-error">دریافت سفارش‌های ناموفق ممکن نشد.</p>
+                  <p role="alert" class="sf-error">{{ ordersError() }}</p>
                   <button matButton (click)="loadOrders()">تلاش دوباره</button>
                 }
-                <button
-                  matButton
-                  [disabled]="busy() || item.state === 'disconnected' || !item.counts.failedOrders"
-                  (click)="retry()"
-                >
-                  تلاش دوباره برای همه
-                </button>
+                @if (hasRetryable()) {
+                  <button matButton [disabled]="busy() || item.state === 'disconnected'" (click)="retry()">
+                    تلاش دوباره برای همه
+                  </button>
+                }
                 @for (order of orders(); track order.id) {
                   <article class="sf-order">
                     <h3>سفارش {{ digits(order.orderCode) }}</h3>
-                    <p>{{ date(order.orderedAt) }} · {{ order.attempts.toLocaleString('fa-IR') }} تلاش</p>
-                    <p>
-                      {{
-                        order.unmappedItems.length
-                          ? 'برخی محصولات این سفارش هنوز به میرزا وصل نشده‌اند.'
-                          : message(order.code)
-                      }}
-                    </p>
+                    <p>{{ orderFailure(order) }}</p>
+                    @if (order.attempts > 0) {
+                      <p>{{ digits(order.attempts) }} تلاش</p>
+                    }
                     @for (product of order.unmappedItems; track product.externalVariationId) {
                       <button matButton (click)="showMappings(product.externalVariationId)">
                         اتصال {{ product.title }}
                       </button>
                     }
-                    <button matButton [disabled]="busy() || item.state === 'disconnected'" (click)="retry([order.id])">
-                      تلاش دوباره
-                    </button>
+                    @if (order.canRetry !== false) {
+                      <button
+                        matButton
+                        [disabled]="busy() || item.state === 'disconnected'"
+                        (click)="retry([order.id])"
+                      >
+                        تلاش دوباره
+                      </button>
+                    } @else {
+                      <p>جزئیات این سفارش ذخیره نشده</p>
+                    }
+                    @if (order.canRetry === false || !order.orderedAt) {
+                      @let instant = order.orderedAt ?? order.lastAttemptAt;
+                      @if (instant && isTooOldForResync(instant)) {
+                        <p>این سفارش قدیمی‌تر از ۱۲۰ روز است و دوباره دریافت نمی‌شود.</p>
+                      } @else {
+                        @if (!instant) {
+                          <p>تاریخ سفارش مشخص نیست. روز سفارش را انتخاب کنید.</p>
+                        }
+                        <button
+                          matButton="outlined"
+                          [disabled]="busy() || item.state !== 'active'"
+                          (click)="openResync(item, instant, !order.orderedAt && !!instant)"
+                        >
+                          {{
+                            instant ? 'دریافت دوباره‌ی سفارش‌های ' + orderDayLabel(instant) : 'دریافت دوباره‌ی یک روز'
+                          }}
+                        </button>
+                      }
+                    }
                   </article>
                 } @empty {
-                  @if (!ordersError()) {
+                  @if (loadingOrders()) {
+                    <p role="status">در حال دریافت فهرست سفارش‌های ناموفق…</p>
+                  } @else if (!ordersError()) {
                     <p>سفارش ناموفقی برای نمایش وجود ندارد.</p>
                   }
                 }

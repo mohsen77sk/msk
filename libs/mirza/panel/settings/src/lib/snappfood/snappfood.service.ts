@@ -9,6 +9,7 @@ import {
   LookupItem,
   MappingItem,
   MappingUpdate,
+  ResyncDayResult,
   SnappfoodAccount,
   Vendor,
 } from './snappfood.types';
@@ -35,7 +36,13 @@ export class SnappfoodService {
         tap(() => {
           if (method !== 'GET') this.changes.next();
         }),
-        catchError((error: unknown) => throwError(() => safeError(error))),
+        catchError((error) => {
+          const safe = safeError(error);
+          if (error.status === 404 && path.endsWith('/resync-day') && safe.code === 'UNKNOWN') {
+            safe.code = 'CONNECTOR_UNAVAILABLE';
+          }
+          return throwError(() => safe);
+        }),
       );
   }
   private path(id: string) {
@@ -89,11 +96,14 @@ export class SnappfoodService {
     return this.request<{ items: FailedOrder[] }>('GET', `${this.path(id)}/failed-orders?limit=50`);
   }
   retry(id: string, ids?: number[]) {
-    return this.request<{ retried: number; succeeded: number; failed: number }>(
+    return this.request<{ retried: number; succeeded: number; failed: number; skipped?: number }>(
       'POST',
       `${this.path(id)}/failed-orders/retry`,
       ids ? { ids } : {},
     );
+  }
+  resyncDay(id: string, date: string) {
+    return this.request<ResyncDayResult>('POST', `${this.path(id)}/resync-day`, { date });
   }
   sync(id: string) {
     return this.request<{ started: boolean }>('POST', `${this.path(id)}/sync`);

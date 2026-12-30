@@ -39,7 +39,21 @@ export interface Vendor {
   title: string;
   code: string;
 }
+export type FailureReason =
+  | 'MIRZA_UNREACHABLE'
+  | 'PRODUCT_MAPPING_MISSING'
+  | 'SNAPPFOOD_UNAVAILABLE'
+  | 'REJECTED_BY_MIRZA'
+  | 'SETTINGS_MISSING'
+  | 'OTHER';
+
+export type ResyncDayResult =
+  | { status: 'done'; fetched: number; imported: number; alreadyImported: number; failed: number }
+  | { status: 'running' };
+
 export interface FailedOrder {
+  reason?: FailureReason;
+  canRetry?: boolean;
   id: number;
   orderCode: string;
   orderedAt: string | null;
