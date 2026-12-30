@@ -1,0 +1,83 @@
+<div class="messages-page" *transloco="let t">
+  <header class="messages-heading">
+    <div>
+      <h1>{{ t('messages.inbox') }}</h1>
+    </div>
+    <button matButton (click)="readAll()" [disabled]="busy() || messages.unread() === 0">
+      {{ t('messages.readAll') }}
+    </button>
+  </header>
+  @if (!notifications.pushEnabled()) {
+    <section class="messages-push">
+      <mat-icon>notifications_active</mat-icon>
+      <div>
+        <h2>{{ t('messages.enablePush') }}</h2>
+        <p>{{ t('messages.pushHint') }}</p>
+        @if (!notifications.pushSupported()) {
+          <p>{{ t('messages.pushUnsupported') }}</p>
+        }
+        @if (notifications.permissionDenied()) {
+          <p>{{ t('messages.pushDenied') }}</p>
+        }
+        @if (pushError()) {
+          <p role="alert">{{ t('messages.pushFailed') }}</p>
+        }
+      </div>
+      <button
+        matButton="filled"
+        (click)="enablePush()"
+        [disabled]="notifications.pushBusy() || !notifications.pushSupported()"
+      >
+        {{ t('messages.enable') }}
+      </button>
+    </section>
+  }
+  @if (error()) {
+    <p role="alert">
+      {{ t('messages.error') }} <button matButton (click)="messages.refresh()">{{ t('messages.retry') }}</button>
+    </p>
+  }
+  @if (loading()) {
+    <p role="status">{{ t('messages.loading') }}</p>
+  }
+  @if (!loading() && !error() && !items().length) {
+    <div class="messages-empty">
+      <mat-icon>inbox</mat-icon>
+      <h2>{{ t('messages.empty') }}</h2>
+      <p>{{ t('messages.emptyHint') }}</p>
+    </div>
+  }
+  <div class="messages-list" [attr.aria-busy]="loading()">
+    @for (message of items(); track message.id) {
+      <button class="message-row" [class.unread]="!message.readAt" [disabled]="busy()" (click)="open(message)">
+        <span class="message-icon"
+          ><mat-icon>{{ message.readAt ? 'drafts' : 'mark_email_unread' }}</mat-icon></span
+        >
+        <span class="message-copy"
+          ><span class="message-meta"
+            ><strong>{{ message.title }}</strong
+            ><time [attr.datetime]="message.createdAt">{{ date(message.createdAt) }}</time></span
+          >
+          <span class="message-body">{{ message.body }}</span>
+          @if (!message.readAt) {
+            <span class="message-status">{{ t('messages.unread') }}</span>
+          }
+          @if (message.link) {
+            <span class="message-link">{{ t('messages.open') }} <mat-icon>arrow_back</mat-icon></span>
+          }
+        </span>
+      </button>
+    }
+  </div>
+  @if (total() > 20) {
+    <nav class="messages-pager" [attr.aria-label]="t('messages.pages')">
+      <button matButton [disabled]="page() === 1 || loading()" (click)="go(page() - 1)">
+        {{ t('messages.previous') }}
+      </button>
+      <span>{{ page() }}</span>
+      <button matButton [disabled]="page() * 20 >= total() || loading()" (click)="go(page() + 1)">
+        {{ t('messages.next') }}
+      </button>
+    </nav>
+  }
+</div>

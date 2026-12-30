@@ -1,3 +1,4 @@
+import { TranslocoTestingModule } from '@jsverse/transloco';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
@@ -24,7 +25,14 @@ describe('admin subscription store list', () => {
     billing.adminStores.mockReturnValue(of([store]));
     dialog.open.mockReturnValue({ afterClosed: () => of(undefined) });
     TestBed.configureTestingModule({
-      imports: [AdminSubscriptionComponent],
+      imports: [
+        AdminSubscriptionComponent,
+        TranslocoTestingModule.forRoot({
+          langs: { fa: { messages: { adminTitle: 'پیام به مشتری‌ها' } } },
+          translocoConfig: { availableLangs: ['fa'], defaultLang: 'fa' },
+          preloadLangs: true,
+        }),
+      ],
       providers: [
         provideRouter([]),
         { provide: BillingService, useValue: billing },

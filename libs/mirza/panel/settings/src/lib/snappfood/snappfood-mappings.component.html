@@ -1,0 +1,104 @@
+<div class="sf-mapping-heading">
+  <h2>اتصال محصولات</h2>
+  <span>{{ remaining().length.toLocaleString('fa-IR') }} وصل‌نشده از {{ items().length.toLocaleString('fa-IR') }}</span>
+</div>
+@if (error()) {
+  <p role="alert" class="sf-error">{{ error() }}</p>
+  <button matButton="outlined" [disabled]="loading() || edits().size > 0" (click)="retry()">تلاش دوباره</button>
+}
+@if (notice()) {
+  <p role="status">{{ notice() }}</p>
+}
+<div class="sf-mapping-filters">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>جستجوی منو</mat-label>
+    <input matInput type="search" [ngModel]="search()" (ngModelChange)="setSearch($event)" />
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>وضعیت</mat-label>
+    <mat-select [ngModel]="filter()" (ngModelChange)="setFilter($event)">
+      <mat-option value="all">همه</mat-option>
+      <mat-option value="unmapped">وصل‌نشده</mat-option>
+      <mat-option value="mapped">وصل‌شده</mat-option>
+      <mat-option value="removed">حذف‌شده از منو</mat-option>
+    </mat-select>
+  </mat-form-field>
+</div>
+<div class="sf-mapping-actions">
+  <button matButton="filled" [disabled]="readOnly() || loading() || !exact().length" (click)="acceptExact()">
+    تأیید پیشنهادهای دقیق ({{ exact().length.toLocaleString('fa-IR') }})
+  </button>
+  <button matButton="outlined" [matMenuTriggerFor]="mappingActions" aria-label="سایر عملیات منو">بیشتر</button>
+  <mat-menu #mappingActions="matMenu">
+    <button
+      mat-menu-item
+      [disabled]="readOnly() || loading() || !loaded() || edits().size > 0 || !remaining().length"
+      (click)="create()"
+    >
+      ساخت محصول برای باقی‌مانده‌ها
+    </button>
+    <button mat-menu-item [disabled]="readOnly() || loading() || edits().size > 0" (click)="refresh()">
+      تازه‌سازی منو
+    </button>
+  </mat-menu>
+</div>
+@if (loading()) {
+  <p role="status">{{ refreshing() ? 'در حال گرفتن منو از اسنپ‌فود…' : 'در حال انجام…' }}</p>
+}
+@for (item of visible(); track item.externalVariationId) {
+  <article class="sf-mapping" [attr.data-variation]="item.externalVariationId">
+    <div>
+      <h3>{{ item.title }}</h3>
+      <p>{{ item.categoryTitle }} · {{ price(item.price) }}</p>
+      <span class="sf-chip">{{
+        status(item) === 'removed' ? 'حذف‌شده از منو' : status(item) === 'mapped' ? 'وصل‌شده' : 'وصل‌نشده'
+      }}</span>
+    </div>
+    <div>
+      <p>محصول میرزا: {{ title(item) || (productId(item) ? 'شناسه ' + digits(productId(item)) : 'انتخاب نشده') }}</p>
+      @if (item.status !== 'removed' && !readOnly()) {
+        <div class="sf-actions">
+          <button matButton [disabled]="loading()" (click)="picker.set(item.externalVariationId)">
+            انتخاب محصول میرزا
+          </button>
+          @if (productId(item)) {
+            <button matButton [disabled]="loading()" (click)="select(item, null)">پاک کردن اتصال</button>
+          }
+          @if (status(item) === 'unmapped') {
+            <button matButton [disabled]="loading() || edits().size > 0" (click)="create([item])">
+              محصول جدید بساز
+            </button>
+          }
+        </div>
+        @if (item.suggestion && status(item) === 'unmapped') {
+          <p>
+            {{ item.suggestion.confidence === 'exact' ? 'پیشنهاد دقیق' : 'پیشنهاد مشابه؛ بررسی کنید' }}:
+            {{ item.suggestion.title }}
+            <button matButton [disabled]="loading()" (click)="suggest(item)">وصل کن</button>
+          </p>
+        }
+        @if (picker() === item.externalVariationId) {
+          <mz-snappfood-lookup (selected)="select(item, $event)" (closed)="picker.set(null)" />
+        }
+      }
+    </div>
+  </article>
+} @empty {
+  @if (loaded() && !loading()) {
+    <p>محصولی با این فیلتر پیدا نشد. در صورت خالی بودن منو، آن را تازه کنید.</p>
+  }
+}
+<div class="sf-actions">
+  <button matButton [disabled]="page() === 0" (click)="page.set(page() - 1)">صفحه قبل</button>
+  <span>{{ (page() + 1).toLocaleString('fa-IR') }} · {{ filtered().length.toLocaleString('fa-IR') }} محصول</span>
+  <button matButton [disabled]="(page() + 1) * 25 >= filtered().length" (click)="page.set(page() + 1)">صفحه بعد</button>
+</div>
+
+@if (edits().size) {
+  <div class="sf-save-bar">
+    <button matButton="filled" [disabled]="readOnly() || loading()" (click)="save()">
+      ذخیره تغییرات ({{ edits().size.toLocaleString('fa-IR') }})
+    </button>
+    <span role="status">تغییرات ذخیره‌نشده</span>
+  </div>
+}

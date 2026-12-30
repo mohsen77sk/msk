@@ -1,3 +1,5 @@
+import { TranslocoDirective } from '@jsverse/transloco';
+import { provideMessagesTranslations } from '@msk/mirza/shell/core/notifications';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -17,7 +19,8 @@ import { catchError, distinctUntilChanged, finalize, forkJoin, map, Observable, 
 
 @Component({
   selector: 'mz-subscription',
-  imports: [RouterLink, MatButtonModule, MatIconModule],
+  providers: [provideMessagesTranslations()],
+  imports: [TranslocoDirective, RouterLink, MatButtonModule, MatIconModule],
   templateUrl: './subscription.component.html',
   styleUrl: './subscription.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -42,7 +42,7 @@ export const authInterceptor = (req: HttpRequest<unknown>, next: HttpHandlerFn):
     }
 
     // If the store is set, add the Store-Id header.
-    if (storeService.currentStore) {
+    if (storeService.currentStore && !headers.has('Store-Id')) {
       headers = headers.set('Store-Id', storeService.currentStore.id.toString());
     }
 
@@ -83,10 +83,16 @@ export const authInterceptor = (req: HttpRequest<unknown>, next: HttpHandlerFn):
       }
 
       if (req.method === 'GET' && error instanceof HttpErrorResponse && error.status === 0) {
-        return throwError(() => new HttpErrorResponse({
-          error: { message: 'آفلاین – این بخش در دسترس نیست' },
-          status: 0, statusText: error.statusText, url: error.url ?? undefined, headers: error.headers,
-        }));
+        return throwError(
+          () =>
+            new HttpErrorResponse({
+              error: { message: 'آفلاین – این بخش در دسترس نیست' },
+              status: 0,
+              statusText: error.statusText,
+              url: error.url ?? undefined,
+              headers: error.headers,
+            }),
+        );
       }
       return throwError(() => error);
     }),

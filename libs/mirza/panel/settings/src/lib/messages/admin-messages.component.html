@@ -1,0 +1,345 @@
+<div class="messages-page" *transloco="let t">
+  <header class="messages-heading">
+    <div>
+      <p class="messages-eyebrow">{{ t('messages.ownerPanel') }}</p>
+      <h1>{{ t('messages.adminTitle') }}</h1>
+    </div>
+    <a matButton routerLink="/panel/settings/subscription/admin">{{ t('messages.subscriptions') }}</a>
+  </header>
+  @if (error()) {
+    <p role="alert">
+      {{ t('messages.' + error()) }} <button matButton (click)="load()">{{ t('messages.retry') }}</button>
+    </p>
+  }
+  @if (notice()) {
+    <p role="status">{{ t('messages.' + notice()) }}</p>
+  }
+  @if (loading()) {
+    <p role="status">{{ t('messages.loading') }}</p>
+  }
+  <mat-tab-group
+    class="messages-tabs"
+    [selectedIndex]="tab()"
+    (selectedIndexChange)="tab.set($event)"
+    animationDuration="0ms"
+  >
+    <mat-tab [label]="t('messages.sendTab')" />
+    <mat-tab [label]="t('messages.rulesTab')" />
+    <mat-tab [label]="t('messages.storesTab')" />
+    <mat-tab [label]="t('messages.historyTab')" />
+  </mat-tab-group>
+  @if (tab() === 0) {
+    <div class="messages-grid">
+      <form class="messages-card messages-form" #sendForm="ngForm" (ngSubmit)="preview()">
+        <h2>{{ t('messages.audience') }}</h2>
+        <mat-form-field appearance="outline"
+          ><mat-label>{{ t('messages.audience') }}</mat-label>
+          <mat-select name="kind" [(ngModel)]="kind" (ngModelChange)="invalidate()" [disabled]="busy()">
+            <mat-option value="selected">{{ t('messages.selectedStores') }}</mat-option
+            ><mat-option value="stage">{{ t('messages.byStage') }}</mat-option
+            ><mat-option value="all">{{ t('messages.allStores') }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        @if (kind === 'selected') {
+          <mat-form-field appearance="outline"
+            ><mat-label>{{ t('messages.stores') }}</mat-label>
+            <mat-select
+              name="stores"
+              [(ngModel)]="selected"
+              multiple
+              required
+              (ngModelChange)="invalidate()"
+              [disabled]="busy()"
+            >
+              @for (store of stores(); track store.id) {
+                <mat-option [value]="store.id">{{ store.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+        @if (kind === 'stage') {
+          <mat-form-field appearance="outline"
+            ><mat-label>{{ t('messages.stage') }}</mat-label>
+            <mat-select name="stage" [(ngModel)]="stage" (ngModelChange)="invalidate()" [disabled]="busy()">
+              @for (s of stages; track s) {
+                <mat-option [value]="s">{{ t('messages.stages.' + s) }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+        <mat-form-field appearance="outline"
+          ><mat-label>{{ t('messages.title') }}</mat-label
+          ><input
+            matInput
+            name="title"
+            [(ngModel)]="title"
+            required
+            maxlength="80"
+            pattern=".*\S.*"
+            (ngModelChange)="invalidate()"
+            [disabled]="busy()"
+          /><mat-hint align="end">{{ title.length }} / 80</mat-hint></mat-form-field
+        >
+        <mat-form-field appearance="outline"
+          ><mat-label>{{ t('messages.body') }}</mat-label
+          ><textarea
+            matInput
+            name="body"
+            [(ngModel)]="body"
+            rows="5"
+            required
+            maxlength="500"
+            (ngModelChange)="invalidate()"
+            [disabled]="busy()"
+          ></textarea
+          ><mat-hint align="end">{{ body.length }} / 500</mat-hint></mat-form-field
+        >
+        <mat-form-field appearance="outline"
+          ><mat-label>{{ t('messages.link') }}</mat-label
+          ><input
+            matInput
+            name="link"
+            [(ngModel)]="link"
+            [pattern]="linkPattern"
+            maxlength="500"
+            dir="ltr"
+            (ngModelChange)="invalidate()"
+            [disabled]="busy()"
+          /><mat-hint>{{ t('messages.linkHint') }}</mat-hint
+          ><mat-error>{{ t('messages.linkError') }}</mat-error></mat-form-field
+        >
+        <div class="messages-actions">
+          <button
+            matButton="outlined"
+            type="submit"
+            [disabled]="sendForm.invalid || !body.trim() || busy() || loading()"
+          >
+            {{ t('messages.preview') }}
+          </button>
+          <button
+            matButton="filled"
+            type="button"
+            (click)="send()"
+            [disabled]="!previewCount() || sendForm.invalid || busy()"
+          >
+            {{ t('messages.send') }}
+          </button>
+        </div>
+      </form>
+      <aside class="messages-card messages-preview">
+        <p class="messages-eyebrow">{{ t('messages.previewTitle') }}</p>
+        <h2>{{ title || t('messages.titlePlaceholder') }}</h2>
+        <p class="message-body">{{ body || t('messages.bodyPlaceholder') }}</p>
+        @if (link) {
+          <p class="message-link" dir="ltr">{{ link }}</p>
+        }
+        @if (previewCount() !== null) {
+          <p role="status">
+            <strong>{{ t('messages.recipientCount', { count: previewCount() }) }}</strong>
+          </p>
+        }
+        <p class="messages-muted">{{ t('messages.deliveryHint') }}</p>
+      </aside>
+    </div>
+  }
+  @if (tab() === 1) {
+    <p>{{ t('messages.rulesHint') }}</p>
+    @for (rule of rules(); track rule.key) {
+      <details class="messages-card messages-rule">
+        <summary>
+          <strong>{{ t('messages.rules.' + rule.key) }}</strong
+          ><span class="messages-chip">{{ t(rule.enabled ? 'messages.enabled' : 'messages.disabled') }}</span
+          ><span>{{ t('messages.matchingCount', { count: rule.matchingCount }) }}</span>
+        </summary>
+        <form class="messages-form" #ruleForm="ngForm" (ngSubmit)="saveRule(rule)">
+          <mat-slide-toggle name="enabled" [(ngModel)]="rule.enabled" [disabled]="busy()">{{
+            t('messages.enabled')
+          }}</mat-slide-toggle>
+          <mat-form-field appearance="outline"
+            ><mat-label>{{ t('messages.title') }}</mat-label
+            ><input
+              matInput
+              name="title"
+              [(ngModel)]="rule.title"
+              required
+              maxlength="80"
+              pattern=".*\S.*"
+              [disabled]="busy()"
+          /></mat-form-field>
+          <mat-form-field appearance="outline"
+            ><mat-label>{{ t('messages.body') }}</mat-label
+            ><textarea
+              matInput
+              name="body"
+              [(ngModel)]="rule.body"
+              rows="3"
+              required
+              maxlength="500"
+              [disabled]="busy()"
+            ></textarea
+            ><mat-hint>{{ t('messages.storePlaceholder') }}</mat-hint></mat-form-field
+          >
+          <mat-form-field appearance="outline"
+            ><mat-label>{{ t('messages.link') }}</mat-label
+            ><input
+              matInput
+              name="link"
+              [(ngModel)]="rule.link"
+              [pattern]="linkPattern"
+              maxlength="500"
+              dir="ltr"
+              [disabled]="busy()"
+            /><mat-error>{{ t('messages.linkError') }}</mat-error></mat-form-field
+          >
+          <div class="messages-number-fields">
+            <mat-form-field appearance="outline"
+              ><mat-label>{{ t('messages.delayHours') }}</mat-label
+              ><input
+                matInput
+                type="number"
+                name="delay"
+                [(ngModel)]="rule.delayHours"
+                required
+                min="0"
+                max="8760"
+                step="1"
+                [disabled]="busy() || rule.key === 'welcome'"
+            /></mat-form-field>
+            <mat-form-field appearance="outline"
+              ><mat-label>{{ t('messages.maxSends') }}</mat-label
+              ><input
+                matInput
+                type="number"
+                name="max"
+                [(ngModel)]="rule.maxSends"
+                required
+                min="1"
+                max="10"
+                step="1"
+                [disabled]="busy() || rule.key === 'welcome' || rule.key === 'inactive'"
+            /></mat-form-field>
+            <mat-form-field appearance="outline"
+              ><mat-label>{{ t('messages.minGapDays') }}</mat-label
+              ><input
+                matInput
+                type="number"
+                name="gap"
+                [(ngModel)]="rule.minGapDays"
+                required
+                min="0"
+                max="365"
+                step="1"
+                [disabled]="busy() || rule.key === 'welcome'"
+            /></mat-form-field>
+          </div>
+          <div>
+            <button matButton="filled" type="submit" [disabled]="ruleForm.invalid || !rule.body.trim() || busy()">
+              {{ t('messages.save') }}
+            </button>
+          </div>
+        </form>
+      </details>
+    }
+  }
+  @if (tab() === 2) {
+    <mat-form-field appearance="outline"
+      ><mat-label>{{ t('messages.search') }}</mat-label
+      ><input matInput [(ngModel)]="search"
+    /></mat-form-field>
+    <div class="messages-table-wrap">
+      <table class="messages-table">
+        <thead>
+          <tr>
+            <th>{{ t('messages.store') }}</th>
+            <th>{{ t('messages.stage') }}</th>
+            <th>{{ t('messages.created') }}</th>
+            <th>{{ t('messages.products') }}</th>
+            <th>{{ t('messages.sales') }}</th>
+            <th>{{ t('messages.lastSale') }}</th>
+            <th>{{ t('messages.push') }}</th>
+            <th>{{ t('messages.action') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (store of filteredStores(); track store.id) {
+            <tr>
+              <td>
+                <strong>{{ store.name }}</strong>
+              </td>
+              <td>
+                <span class="messages-chip">{{ t('messages.stages.' + store.stage) }}</span>
+              </td>
+              <td>{{ date(store.createdAt) }}</td>
+              <td>{{ store.productsCount }}</td>
+              <td>{{ store.salesCount }}</td>
+              <td>{{ date(store.lastSale) }}</td>
+              <td>{{ t(store.pushSubscriptions ? 'messages.on' : 'messages.off') }} ({{ store.pushSubscriptions }})</td>
+              <td>
+                <button matButton (click)="messageStore(store)">{{ t('messages.send') }}</button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="8">{{ t('messages.noStores') }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  @if (tab() === 3) {
+    <p class="messages-muted">{{ t('messages.historyHint') }}</p>
+    <div class="messages-table-wrap">
+      <table class="messages-table">
+        <thead>
+          <tr>
+            <th>{{ t('messages.title') }}</th>
+            <th>{{ t('messages.date') }}</th>
+            <th>{{ t('messages.audience') }}</th>
+            <th>{{ t('messages.delivered') }}</th>
+            <th>{{ t('messages.read') }}</th>
+            <th>{{ t('messages.pushSent') }}</th>
+            <th>{{ t('messages.pushUncertain') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (campaign of history(); track campaign.id) {
+            <tr>
+              <td>
+                <strong>{{ campaign.title }}</strong>
+                @if (campaign.audience.ruleKey) {
+                  <p class="messages-muted">{{ t('messages.rules.' + campaign.audience.ruleKey) }}</p>
+                }
+                <p>{{ campaign.body }}</p>
+              </td>
+              <td>{{ date(campaign.createdAt) }}</td>
+              <td>{{ campaign.audience.count }}</td>
+              <td>{{ campaign.delivered }}</td>
+              <td>{{ campaign.read }}</td>
+              <td>{{ campaign.pushSent }}</td>
+              <td>{{ campaign.pushUncertain }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7">{{ t('messages.noHistory') }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (historyTotal() > 20) {
+      <nav class="messages-pager" [attr.aria-label]="t('messages.pages')">
+        <button matButton (click)="historyGo(historyPage() - 1)" [disabled]="historyPage() === 1 || loading()">
+          {{ t('messages.previous') }}</button
+        ><span>{{ historyPage() }}</span
+        ><button
+          matButton
+          (click)="historyGo(historyPage() + 1)"
+          [disabled]="historyPage() * 20 >= historyTotal() || loading()"
+        >
+          {{ t('messages.next') }}
+        </button>
+      </nav>
+    }
+  }
+</div>

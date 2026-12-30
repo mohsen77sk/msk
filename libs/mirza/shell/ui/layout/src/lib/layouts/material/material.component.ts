@@ -1,3 +1,4 @@
+import { MessagesBellComponent } from '../../common/messages-bell.component';
 import { SubscriptionReportAccessService } from '../../common/subscription-report-access.service';
 import { SubscriptionReportNoticeComponent } from '../../common/subscription-report-notice.component';
 import { Component, DestroyRef, OnInit, ViewEncapsulation, inject, signal } from '@angular/core';
@@ -25,6 +26,7 @@ import { UserComponent } from '../../common/user/user.component';
     MskFullscreenComponent,
     MskVerticalNavigationComponent,
     UserComponent,
+    MessagesBellComponent,
     TranslocoDirective,
   ],
 })
