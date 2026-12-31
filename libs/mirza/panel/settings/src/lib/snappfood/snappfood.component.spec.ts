@@ -1,4 +1,6 @@
 import { DEFAULT_CURRENCY_CODE, LOCALE_ID } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
+import { SnappfoodResyncDialogComponent } from './snappfood-resync-dialog.component';
 import { MAT_DATE_LOCALE } from '@angular/material/core';
 import { provideDateFnsAdapter } from 'ngx-material-date-fns-adapter';
 import { faIR } from 'date-fns-jalali/locale';
@@ -28,6 +30,7 @@ const account = (): SnappfoodAccount => ({
 });
 
 describe('Snappfood setup and account flow', () => {
+  afterEach(() => jest.restoreAllMocks());
   let store: BehaviorSubject<{ id: number }>;
   let api: Record<string, jest.Mock>;
   let confirm: jest.Mock;
@@ -50,6 +53,7 @@ describe('Snappfood setup and account flow', () => {
       pause: jest.fn(),
       sync: jest.fn(),
       retry: jest.fn(),
+      resyncDay: jest.fn(),
     };
     TestBed.configureTestingModule({
       imports: [SnappfoodComponent],
@@ -318,16 +322,171 @@ describe('Snappfood setup and account flow', () => {
     page.saveSettings();
     expect(api['update'].mock.calls[0][1].importFrom).toBe(expected);
   });
-  it('renders safe Persian errors without server messages', () => {
-    api['accounts'].mockReturnValue(
-      of({
-        configured: true,
-        accounts: [{ ...account(), lastError: { code: 'INVALID_CREDENTIALS', message: 'raw-upstream', at: '' } }],
-      }),
-    );
+  it('links the amber count to the failed list and shows the red line only for a failed sync', () => {
+    const active = {
+      ...account(),
+      state: 'active' as const,
+      counts: { failedOrders: 4, products: 2, unmapped: 0 },
+      lastError: { code: 'INVALID_CREDENTIALS', message: 'raw-upstream', at: '2026-12-30T09:00:00Z' },
+    };
+    api['accounts'].mockReturnValue(of({ configured: true, accounts: [active] }));
     const fixture = setup();
-    expect(fixture.nativeElement.textContent).toContain('شماره موبایل یا رمز عبور درست نیست');
+    expect(fixture.nativeElement.querySelector('.sf-error')).toBeNull();
+    const scroll = jest.fn();
+    const originalScroll = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = scroll;
+    try {
+      const link = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('button')).find((button) =>
+        button.textContent?.includes('۴ سفارش در میرزا ثبت نشده'),
+      );
+      link!.click();
+      TestBed.tick();
+      expect(document.activeElement?.getAttribute('aria-label')).toBe('سفارش‌های ناموفق');
+      expect(scroll).toHaveBeenCalled();
+    } finally {
+      HTMLElement.prototype.scrollIntoView = originalScroll;
+    }
+    fixture.componentInstance.account.set({ ...active, lastError: { ...active.lastError, code: 'SYNC_FAILED' } });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.sf-error').textContent.trim()).toBe(
+      'آخرین دریافت سفارش‌ها ناموفق بود (۹ دی، ساعت ۱۲:۳۰). دوباره تلاش کنید.',
+    );
     expect(fixture.nativeElement.textContent).not.toContain('raw-upstream');
+  });
+
+  it('shows retry only for stored snapshots and opens the order day even if the last attempt was later', () => {
+    jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-30T09:00:00Z'));
+    const order = {
+      id: 7,
+      orderCode: 'SF-7',
+      reason: 'MIRZA_UNREACHABLE' as const,
+      canRetry: false,
+      code: 'UNKNOWN',
+      message: 'raw-upstream',
+      orderedAt: '2026-12-28T20:31:00Z',
+      lastAttemptAt: '2026-12-30T09:00:00Z',
+      attempts: 0,
+      unmappedItems: [],
+    };
+    const fixture = setup();
+    const page = fixture.componentInstance;
+    page.open({ ...account(), state: 'active' });
+    page.orders.set([order]);
+    fixture.detectChanges();
+    const text = fixture.nativeElement.textContent;
+    expect(text).toContain('۹ دی، ساعت ۱۲:۳۰: ارتباط با میرزا قطع شد و سفارش ثبت نشد.');
+    expect(text).toContain('جزئیات این سفارش ذخیره نشده');
+    expect(text).not.toContain('تلاش دوباره');
+    expect(text).not.toContain('۰ تلاش');
+    const button = fixture.nativeElement.querySelector('.sf-order button');
+    expect(button.textContent.trim()).toBe('دریافت دوباره‌ی سفارش‌های ۸ دی');
+    const open = jest.spyOn(page, 'openResync').mockImplementation();
+    button.click();
+    expect(open).toHaveBeenCalledWith(page.account(), order.orderedAt, false);
+    page.orders.set([order, { ...order, id: 8, reason: undefined, canRetry: undefined }]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('تلاش دوباره برای همه');
+    const oldRow = fixture.nativeElement.querySelectorAll('.sf-order')[1];
+    expect(oldRow.textContent).toContain('دلیل دقیق آن مشخص نیست.');
+    expect(oldRow.querySelector('button').textContent.trim()).toBe('تلاش دوباره');
+    expect(oldRow.textContent).not.toContain('raw-upstream');
+  });
+
+  it('suggests the Tehran failure day up to 120 days back and submits the edited date', () => {
+    jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2027-04-29T10:00:00Z'));
+    const fixture = setup();
+    const page = fixture.componentInstance;
+    page.open({ ...account(), state: 'active' });
+    const order = {
+      id: 1,
+      orderCode: 'SF-1',
+      orderedAt: null,
+      lastAttemptAt: '2026-12-29T20:30:01Z',
+      canRetry: false,
+      attempts: 1,
+      unmappedItems: [],
+      code: 'UNKNOWN',
+      message: '',
+    };
+    page.orders.set([order, { ...order, id: 2, lastAttemptAt: '2026-12-29T20:29:59Z' }]);
+    fixture.detectChanges();
+    const [eligible, expired] = fixture.nativeElement.querySelectorAll('.sf-order');
+    expect(expired.querySelector('button')).toBeNull();
+    expect(expired.textContent).toContain('این سفارش قدیمی‌تر از ۱۲۰ روز است و دوباره دریافت نمی‌شود.');
+    const button = eligible.querySelector('button');
+    expect(button.textContent.trim()).toBe('دریافت دوباره‌ی سفارش‌های ۹ دی');
+    button.click();
+    TestBed.tick();
+    const dialog = TestBed.inject(MatDialog).openDialogs[0].componentInstance as SnappfoodResyncDialogComponent;
+    expect(dialog.selected()).toEqual(new Date(2026, 11, 30));
+    expect(dialog.valid()).toBe(true);
+    expect(document.querySelector('mat-dialog-container')?.textContent).toContain(
+      'روز از زمان خطا حدس زده شده؛ اگر سفارش مال روز دیگری است تاریخ را عوض کنید.',
+    );
+    dialog.selected.set(new Date(2026, 11, 31));
+    api['resyncDay'].mockReturnValue(of({ status: 'running' }));
+    dialog.submit();
+    expect(api['resyncDay']).toHaveBeenCalledWith('account-1', '2026-12-31');
+  });
+
+  it('sends a chosen calendar day once, shows progress and counts, and refreshes both views', () => {
+    const request = new Subject<unknown>();
+    api['resyncDay'].mockReturnValue(request);
+    const fixture = setup();
+    const page = fixture.componentInstance;
+    page.openResync({ ...account(), state: 'active' });
+    TestBed.tick();
+    const ref = TestBed.inject(MatDialog).openDialogs[0];
+    const dialog = ref.componentInstance as SnappfoodResyncDialogComponent;
+    const content = document.querySelector('mat-dialog-container')!;
+    expect(content.textContent).toContain('سفارش‌هایی که قبلاً ثبت شده‌اند تکراری نمی‌شوند.');
+    expect(content.querySelector('mat-datepicker')).toBeTruthy();
+    const date = new Date(dialog.max.getFullYear(), dialog.max.getMonth(), dialog.max.getDate() - 1);
+    dialog.selected.set(date);
+    dialog.submit();
+    dialog.submit();
+    TestBed.tick();
+    expect(content.textContent).toContain('تا یک دقیقه');
+    expect(ref.disableClose).toBe(true);
+    expect(api['resyncDay']).toHaveBeenCalledTimes(1);
+    expect(api['resyncDay']).toHaveBeenCalledWith('account-1', localDateTime(date).slice(0, 10));
+    request.next({ status: 'done', fetched: 20, imported: 12, alreadyImported: 5, failed: 3 });
+    request.complete();
+    TestBed.tick();
+    expect(content.textContent).toContain('۱۲ سفارش در میرزا ثبت شد.');
+    expect(content.textContent).toContain('۵ سفارش قبلاً ثبت شده بود.');
+    expect(content.textContent).toContain('ثبت ۳ سفارش ناموفق بود.');
+    expect(content.textContent).not.toContain('در حال دریافت');
+    expect(api['accounts']).toHaveBeenCalledTimes(2);
+    expect(api['failedOrders']).toHaveBeenCalledTimes(2);
+    dialog.submit();
+    expect(api['resyncDay']).toHaveBeenCalledTimes(1);
+  });
+
+  it('accepts today and 120 days ago, reports busy, and distinguishes a background run', () => {
+    const fixture = setup();
+    fixture.componentInstance.openResync({ ...account(), state: 'active' });
+    const ref = TestBed.inject(MatDialog).openDialogs[0];
+    const dialog = ref.componentInstance as SnappfoodResyncDialogComponent;
+    for (const offset of [-121, 1]) {
+      dialog.selected.set(new Date(dialog.max.getFullYear(), dialog.max.getMonth(), dialog.max.getDate() + offset));
+      dialog.submit();
+    }
+    expect(api['resyncDay']).not.toHaveBeenCalled();
+    dialog.selected.set(dialog.min);
+    api['resyncDay'].mockReturnValueOnce(throwError(() => ({ code: 'ACCOUNT_BUSY' })));
+    dialog.submit();
+    TestBed.tick();
+    const content = document.querySelector('mat-dialog-container')!;
+    expect(content.textContent).toContain('همین الان یک دریافت در حال انجام است');
+    expect(dialog.busy()).toBe(false);
+    dialog.selected.set(dialog.max);
+    api['resyncDay'].mockReturnValue(of({ status: 'running' }));
+    dialog.submit();
+    TestBed.tick();
+    expect(content.textContent).toContain('دریافت ادامه دارد؛ چند دقیقه‌ی دیگر صفحه را تازه کنید.');
+    expect(content.textContent).not.toContain('سفارش در میرزا ثبت شد');
+    expect(api['resyncDay']).toHaveBeenCalledTimes(2);
   });
 });
 

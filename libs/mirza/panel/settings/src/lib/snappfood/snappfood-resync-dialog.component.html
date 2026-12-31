@@ -1,0 +1,61 @@
+<h2 mat-dialog-title>دریافت دوباره‌ی یک روز</h2>
+<mat-dialog-content>
+  @if (result(); as summary) {
+    <div role="status">
+      @if (summary.status === 'running') {
+        <p>دریافت ادامه دارد؛ چند دقیقه‌ی دیگر صفحه را تازه کنید.</p>
+      } @else {
+        <p>نتیجه‌ی دریافت سفارش‌های {{ label() }}</p>
+        <ul class="mt-3 space-y-2">
+          <li>{{ digits(summary.imported) }} سفارش در میرزا ثبت شد.</li>
+          <li>{{ digits(summary.alreadyImported) }} سفارش قبلاً ثبت شده بود.</li>
+          <li>ثبت {{ digits(summary.failed) }} سفارش ناموفق بود.</li>
+        </ul>
+      }
+    </div>
+  } @else if (busy()) {
+    <p role="status">در حال دریافت سفارش‌های {{ label() }} هستیم. این کار ممکن است تا یک دقیقه طول بکشد.</p>
+  } @else {
+    <p class="mb-4">سفارش‌هایی که قبلاً ثبت شده‌اند تکراری نمی‌شوند.</p>
+    @if (suggested) {
+      <p class="mb-4">روز از زمان خطا حدس زده شده؛ اگر سفارش مال روز دیگری است تاریخ را عوض کنید.</p>
+    }
+    <mat-form-field appearance="outline" class="w-full">
+      <mat-label>روز سفارش‌ها</mat-label>
+      <input
+        matInput
+        readonly
+        [value]="label()"
+        (click)="picker.open()"
+        aria-haspopup="dialog"
+        (keydown.enter)="picker.open(); $event.preventDefault()"
+      />
+      <input
+        hidden
+        [matDatepicker]="picker"
+        [min]="min"
+        [max]="max"
+        [value]="selected()"
+        (dateChange)="selected.set($event.value)"
+      />
+      <mat-datepicker #picker mskDatepickerTouchUi />
+      <mat-datepicker-toggle matIconSuffix [for]="picker" />
+    </mat-form-field>
+    @if (selected() && !valid()) {
+      <p role="alert">این روز خارج از بازه‌ی دریافت است. روزی بین امروز و ۱۲۰ روز قبل انتخاب کنید.</p>
+    } @else {
+      <p>از امروز تا ۱۲۰ روز قبل را می‌توانید انتخاب کنید.</p>
+    }
+    @if (error()) {
+      <p role="alert" class="text-error mt-2">{{ error() }}</p>
+    }
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  @if (!busy()) {
+    <button matButton mat-dialog-close>{{ result() ? 'بستن' : 'انصراف' }}</button>
+    @if (!result()) {
+      <button matButton="filled" [disabled]="!valid()" (click)="submit()">دریافت سفارش‌ها</button>
+    }
+  }
+</mat-dialog-actions>

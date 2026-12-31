@@ -1,6 +1,11 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  viewChild,
   DestroyRef,
   HostListener,
   OnDestroy,
@@ -11,6 +16,9 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { MatDialog } from '@angular/material/dialog';
+import { NgTemplateOutlet } from '@angular/common';
+import { SnappfoodResyncDialogComponent } from './snappfood-resync-dialog.component';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -20,13 +28,24 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MskDatepickerTouchUiDirective } from '@msk/shared/directives/datepicker-touch-ui';
 import { MskConfirmationService } from '@msk/shared/services/confirmation';
 import { normalizeDigits } from '@msk/shared/utils/number';
-import { persianDigits } from './snappfood-format';
+import { earliestResyncDay, failureTime, orderDayLabel, persianDigits, tehranPickerDate } from './snappfood-format';
 import { RouterLink } from '@angular/router';
 import { StoreAccessService, StoreService } from '@msk/mirza/shell/core/store';
-import { Observable, Subject, distinctUntilChanged, finalize, map, of, defaultIfEmpty, take, takeUntil } from 'rxjs';
+import {
+  Observable,
+  Subject,
+  Subscription,
+  distinctUntilChanged,
+  finalize,
+  map,
+  of,
+  defaultIfEmpty,
+  take,
+  takeUntil,
+} from 'rxjs';
 import { SnappfoodMappingsComponent } from './snappfood-mappings.component';
 import { SnappfoodLookupComponent } from './snappfood-lookup.component';
-import { errorMessage } from './snappfood.errors';
+import { errorMessage, orderReasons } from './snappfood.errors';
 import { SnappfoodService } from './snappfood.service';
 import {
   AccountPatch,
@@ -45,6 +64,7 @@ import {
 @Component({
   selector: 'mz-snappfood',
   imports: [
+    NgTemplateOutlet,
     FormsModule,
     MatButtonModule,
     MatFormFieldModule,
@@ -80,14 +100,22 @@ export class SnappfoodComponent implements OnInit, OnDestroy {
   readonly error = signal('');
   readonly notice = signal('');
   readonly vendors = signal<Vendor[]>([]);
+  private ordersRequest?: Subscription;
   readonly orders = signal<FailedOrder[]>([]);
-  readonly ordersError = signal(false);
+  readonly loadingOrders = signal(false);
+  readonly ordersError = signal('');
   readonly mappingDirty = signal(false);
   readonly settingsDirty = signal(false);
   readonly changingPassword = signal(false);
   readonly paymentPicker = signal(false);
   readonly labels = stateLabels;
-  readonly message = errorMessage;
+  private readonly dialog = inject(MatDialog);
+  private readonly injector = inject(Injector);
+  private readonly failedSection = viewChild<ElementRef<HTMLElement>>('failedSection');
+  readonly hasRetryable = computed(() => this.orders().some((order) => order.canRetry !== false));
+  readonly failureTime = failureTime;
+  readonly orderDayLabel = orderDayLabel;
+
   readonly steps: { id: SetupStep; label: string }[] = [
     { id: 'login', label: 'ورود' },
     { id: 'mappings', label: 'محصولات' },
@@ -260,18 +288,68 @@ export class SnappfoodComponent implements OnInit, OnDestroy {
     this.error.set('');
     this.notice.set('');
   }
-  open(account: SnappfoodAccount) {
+  open(account: SnappfoodAccount, showFailed = false) {
     this.account.set(account);
     this.fillSettings(account);
     this.error.set('');
     this.notice.set('');
-    if (account.state === 'setup') {
+    if (account.state === 'setup' && !showFailed) {
       this.step.set(firstOpenStep(account));
       this.screen.set('wizard');
     } else {
       this.screen.set('account');
       this.loadOrders();
     }
+  }
+  orderFailure(order: FailedOrder) {
+    const reason = order.reason ?? 'OTHER';
+    const sentence = Object.prototype.hasOwnProperty.call(orderReasons, reason)
+      ? orderReasons[reason]
+      : orderReasons.OTHER;
+    const time = order.lastAttemptAt ?? order.orderedAt;
+    return time ? `${failureTime(time)}: ${sentence}` : sentence;
+  }
+
+  showFailed(item: SnappfoodAccount) {
+    if (this.screen() === 'list') this.open(item, true);
+    afterNextRender(
+      () => {
+        const section = this.failedSection()?.nativeElement;
+        section?.focus({ preventScroll: true });
+        section?.scrollIntoView({ block: 'start' });
+      },
+      { injector: this.injector },
+    );
+  }
+
+  isTooOldForResync(instant: string) {
+    return tehranPickerDate(new Date(instant)) < earliestResyncDay(tehranPickerDate(new Date(Date.now())));
+  }
+
+  openResync(item: SnappfoodAccount, initialInstant?: string | null, suggested = false) {
+    if (this.busy() || item.state !== 'active' || !this.access.can('settings.manage')) return;
+    if (this.screen() === 'list') this.open(item);
+    const ref = this.dialog.open(SnappfoodResyncDialogComponent, {
+      data: { id: item.id, initialInstant, suggested },
+      direction: 'rtl',
+      width: '26rem',
+      maxWidth: 'calc(100vw - 24px)',
+    });
+    const refresh = ref.componentInstance.refreshed.subscribe(() => {
+      this.refreshAccount();
+      this.loadOrders();
+    });
+    ref
+      .afterClosed()
+      .pipe(
+        takeUntil(this.contextChanged),
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => {
+          refresh.unsubscribe();
+          ref.close();
+        }),
+      )
+      .subscribe();
   }
   login() {
     if (this.busy()) return;
@@ -439,13 +517,22 @@ export class SnappfoodComponent implements OnInit, OnDestroy {
     const account = this.account();
     if (!account) return;
     this.orders.set([]);
-    this.ordersError.set(false);
-    this.api
+    this.ordersRequest?.unsubscribe();
+    this.ordersError.set('');
+    this.loadingOrders.set(true);
+    this.ordersRequest = this.api
       .failedOrders(account.id)
-      .pipe(takeUntil(this.contextChanged), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        takeUntil(this.contextChanged),
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.loadingOrders.set(false)),
+      )
       .subscribe({
         next: ({ items }) => this.orders.set(items),
-        error: () => this.ordersError.set(true),
+        error: (error) =>
+          this.ordersError.set(
+            error.code === 'UNKNOWN' ? 'دریافت سفارش‌های ناموفق ممکن نشد.' : errorMessage(error.code),
+          ),
       });
   }
   retry(ids?: number[]) {
@@ -455,6 +542,10 @@ export class SnappfoodComponent implements OnInit, OnDestroy {
       this.notice.set(
         `${result.succeeded.toLocaleString('fa-IR')} سفارش موفق و ${result.failed.toLocaleString('fa-IR')} سفارش ناموفق بود.`,
       );
+      if (result.skipped)
+        this.notice.update(
+          (text) => `${text} جزئیات ${persianDigits(result.skipped)} سفارش برای تلاش دوباره ذخیره نشده است.`,
+        );
       this.loadOrders();
       this.refreshAccount();
     });
